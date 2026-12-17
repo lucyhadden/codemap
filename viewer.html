@@ -126,6 +126,9 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 #heatkey{position:fixed;left:12px;bottom:calc(var(--tl,96px) + 14px);display:none;align-items:center;gap:6px;font-size:11px;color:var(--muted);z-index:5}
 #heatkey i{display:block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--box),var(--del))}
 @media (prefers-reduced-motion:reduce){.fx .e.hl,.fx .e.add{animation:none}.rip{animation-duration:.01s}}
+#info{pointer-events:none}#info button,#info a{pointer-events:auto} /* boxes under the card stay clickable, so you can keep drilling */
+.crumbs{font-size:11px;color:var(--muted);margin-bottom:6px;line-height:1.5}.crumbs a{cursor:pointer;color:var(--accent)}.crumbs a:hover{text-decoration:underline}
+.srcmode #cU,.srcmode #cP,.srcmode #cN,.srcmode #cR,.srcmode #cFull,.srcmode #cCopy{display:none!important}
 </style>
 </head>
 <body>
@@ -156,7 +159,8 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 <div id="timeline"><div id="tlinfo"></div><div class="tlrow" id="tlc"></div><div class="tlrow" id="tlt" style="display:none"></div><div class="tlrow" id="tlx" style="display:none"></div></div>
 <div class="overlay" id="find"><div class="panel box"><input id="fq" placeholder="Find a box, file or table…" autocomplete="off"><ul id="fres"></ul></div></div>
 <div class="overlay" id="help"><div class="panel box"><h3 style="margin-top:0">Keys</h3><table>
-<tr><td><kbd>double-click</kbd></td><td>open/close a box · on a changed file: open its diff</td></tr>
+<tr><td><kbd>double-click</kbd></td><td>drill into a box (next level of detail, zooms in), all the way down to files · on a file: its diff, or its source · double-click an open box to close it</td></tr>
+<tr><td><kbd>[</kbd></td><td>up one level (selects and zooms to the parent) · the info card also has a clickable path</td></tr>
 <tr><td><kbd>click</kbd></td><td>select, dim everything not connected</td></tr>
 <tr><td><kbd>drag</kbd></td><td>empty space pans · a box moves only itself (remembered)</td></tr>
 <tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>wheel</kbd></td><td>zoom (also trackpad pinch) · plain wheel scrolls · <kbd>Shift</kbd>+wheel pans sideways</td></tr>
@@ -546,14 +550,29 @@ stage.addEventListener("pointerup", () => {
   if (!drag) return;
   const d = drag; drag = null; stage.classList.remove("panning");
   if (d.moved && d.id) { store.set("pos", pos); compose(); render(); }
-  else if (!d.moved) select(d.id);
+  else if (!d.moved) {
+    const now = performance.now();
+    if (d.id && lastTap.id === d.id && now - lastTap.t < 420) { lastTap = { id: null, t: 0 }; activate(d.id); return; } // double-click: drill in
+    lastTap = { id: d.id, t: now }; select(d.id);
+  }
 });
-stage.addEventListener("dblclick", (e) => {
-  const g = e.target.closest(".n"); if (!g) return;
-  const n = N.get(g.dataset.id);
-  if (n.kind === "file" && hits.has(n.id)) { openCode(n.id); return; }
-  toggle(n);
-});
+let lastTap = { id: null, t: 0 };
+// Double-click drills down one level of detail and zooms to it, all the way to a file; on a file it opens the diff (if changed) or the source.
+// (The native dblclick event never fires here: pointer capture retargets it to the stage and render() replaces the nodes.)
+async function activate(id) {
+  const n = N.get(id); if (!n) return;
+  if (n.children.length && n.id !== ROOT.id) {
+    if (open.has(n.id)) open.delete(n.id); else open.add(n.id);
+    store.set("open", [...open]); sel = id;
+    await relayout();
+    const L = layout.get(id);
+    if (L) fitRect({ x: L.x - 30, y: L.y - 30, w: L.w + 60, h: L.h + 60 }, 50, 2.2);
+    return;
+  }
+  if (n.kind === "file") { if (hits.has(n.id)) openCode(n.id); else openSource(n.id); }
+}
+// one level up: select the parent and zoom to it
+function goUp() { const n = N.get(sel); const p = n?.parent; if (p && p.id !== ROOT.id) jumpTo(p.id, 40); else fitAll(); }
 stage.addEventListener("contextmenu", (e) => {
   e.preventDefault();
   const g = e.target.closest(".n"); if (!g) return;
@@ -586,11 +605,15 @@ function updateInfo() {
   if (!sel || !N.has(sel)) { el.style.display = "none"; return; }
   const n = N.get(sel), nb = neighbours(sel), h = hits.get(sel);
   el.style.display = "block";
-  el.innerHTML = `<div class="k">${esc(n.kind)}</div><h3>${esc(n.name)}</h3>${n.path ? `<div class="path">${esc(n.path)}</div>` : ""}${n.summary ? `<p>${esc(n.summary)}</p>` : ""}
+  const trail = []; for (let a = n.parent; a; a = a.parent) trail.unshift(a);
+  const crumbs = trail.length ? `<div class="crumbs">${trail.map((a) => `<a data-up="${esc(a.id)}">${esc(a.name)}</a>`).join(" › ")}</div>` : "";
+  el.innerHTML = `${crumbs}<div class="k">${esc(n.kind)}</div><h3>${esc(n.name)}</h3>${n.path ? `<div class="path">${esc(n.path)}</div>` : ""}${n.summary ? `<p>${esc(n.summary)}</p>` : ""}
     <div class="t-mut" style="color:var(--muted)">${nb.outs.length} out · ${nb.ins.length} in${n.children.length ? ` · ${fileCount(n)} files` : ""}${h ? ` · <span style="color:var(--add)">+${h.add}</span> <span style="color:var(--del)">−${h.del}</span>` : ""}</div>
-    <div class="row">${n.children.length ? `<button id="iT">${isOpen(n) ? "Close" : "Open"}</button>` : ""}${h ? `<button id="iD">Diff</button>` : ""}${HAS_SERVER ? `<button id="iA">Ask Claude</button>` : ""}<button id="iC">Copy for Claude Code</button></div>
+    <div class="row">${n.children.length ? `<button id="iT">${isOpen(n) ? "Close" : "Open"}</button>` : ""}${n.kind === "file" ? `<button id="iS" title="Read the file's source">Source</button>` : ""}${h ? `<button id="iD">Diff</button>` : ""}${HAS_SERVER ? `<button id="iA">Ask Claude</button>` : ""}<button id="iC">Copy for Claude Code</button></div>
     <div class="row"><button id="iR1" title="Everything this depends on, transitively">Reach ↓</button><button id="iR2" title="Everything that depends on this, transitively">Reach ↑</button><button id="iR3">Both</button></div>${ISSUES.get(n.id) ? `<div class="t-mut" style="color:var(--del);margin-top:4px">⚠ ${ISSUES.get(n.id)} diagnosis finding${ISSUES.get(n.id) > 1 ? "s" : ""} (press D)</div>` : ""}`;
-  const t = $("#iT"); if (t) t.onclick = () => toggle(n);
+  const t = $("#iT"); if (t) t.onclick = () => activate(n.id);
+  const sb = $("#iS"); if (sb) sb.onclick = () => openSource(n.id);
+  el.querySelectorAll(".crumbs a").forEach((a) => (a.onclick = () => jumpTo(a.dataset.up, 40)));
   const d = $("#iD"); if (d) d.onclick = () => openCode(n.id);
   $("#iC").onclick = () => copyForClaude(n);
   const ia = $("#iA"); if (ia) ia.onclick = () => openAsk(n);
@@ -720,6 +743,23 @@ function loadDiffs() {
   diffsP ??= new Promise((res) => { const s = document.createElement("script"); s.src = "diffs.js"; s.onload = () => res(window.__CODEMAP_DIFFS || null); s.onerror = () => res(null); document.head.appendChild(s); });
   return diffsP;
 }
+let sourceP = null;
+function loadSource() {
+  if (window.__CODEMAP_SOURCE) return Promise.resolve(window.__CODEMAP_SOURCE);
+  sourceP ??= new Promise((res) => { const s = document.createElement("script"); s.src = "source.js"; s.onload = () => res(window.__CODEMAP_SOURCE || null); s.onerror = () => res(null); document.head.appendChild(s); });
+  return sourceP;
+}
+async function openSource(id) {
+  const n = N.get(id); if (!n?.path) return;
+  const src = await loadSource(); const text = src?.[n.path];
+  if (text == null) { toast("No source in this build (built with --no-source)"); return; }
+  cv = { n, tabs: [], cur: null, source: true };
+  $("#code").classList.add("on", "srcmode"); $("#cf").textContent = n.path; $("#ctabs").innerHTML = "";
+  $("#cE").style.display = D.editorUrl ? "" : "none";
+  const lines = text.split("\n"); if (lines.at(-1) === "") lines.pop();
+  $("#cb").innerHTML = `<table><colgroup><col style="width:52px"><col></colgroup>${lines.map((l, i) => `<tr><td class="ln">${i + 1}</td><td>${hl(l, n.lang)}</td></tr>`).join("")}</table>`;
+  $("#cb").scrollTop = 0;
+}
 let unified = store.get("unified", false);
 let cv = null; // {path, node, tabs:[hash], cur, hunks:[]}
 function parsePatch(p) {
@@ -817,7 +857,7 @@ async function openCode(id, commit, focus) {
   const tabs = picked.length ? picked : touching;
   if (!tabs.length) { toast("No changes recorded for this file"); return; }
   cv = { n, tabs, cur: commit && tabs.includes(commit) ? commit : tabs[0], full: false, focus };
-  $("#code").classList.add("on"); $("#cf").textContent = n.path; $("#cb").innerHTML = `<div class="note">Loading diff…</div>`;
+  $("#code").classList.remove("srcmode"); $("#code").classList.add("on"); $("#cf").textContent = n.path; $("#cb").innerHTML = `<div class="note">Loading diff…</div>`;
   $("#cE").style.display = D.editorUrl ? "" : "none";
   await paintCode();
 }
@@ -846,7 +886,7 @@ function hunkJump(dir) {
   const t = dir > 0 ? rows[ys.findIndex((y) => y > 8)] ?? rows[rows.length - 1] : [...rows].reverse().find((r, i) => ys[rows.length - 1 - i] < -8) ?? rows[0];
   bd.scrollTop += t.getBoundingClientRect().top - top - 4;
 }
-const closeCode = () => { $("#code").classList.remove("on"); cv = null; };
+const closeCode = () => { $("#code").classList.remove("on", "srcmode"); cv = null; };
 $("#cX").onclick = closeCode;
 $("#cU").onclick = () => { unified = !unified; store.set("unified", unified); paintCode(); };
 $("#cP").onclick = () => hunkJump(-1); $("#cN").onclick = () => hunkJump(1);
@@ -1308,6 +1348,7 @@ addEventListener("keydown", (e) => {
   const k = e.key;
   if (k === "/") { e.preventDefault(); openFind(); }
   else if (k === "?") $("#help").classList.add("on");
+  else if (k === "[") goUp();
   else if (k === "w" || k === "W") (W ? endWalk() : startWalk());
   else if (k === "u" || k === "U") { if (cv) $("#cU").click(); else { unified = !unified; store.set("unified", unified); } }
   else if (k === "j" || k === "J") hunkJump(1);

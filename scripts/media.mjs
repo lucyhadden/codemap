@@ -101,9 +101,23 @@ await clip("04-heat-fx", async () => {
   await cap("Export the map as a PNG or SVG from the toolbar"); await wait(2200); await cap("");
 }, { open: true });
 
+// real mouse double-clicks, down to a file
+const dbl = async (id) => {
+  const r = await cm((id) => { const g = document.querySelector(`.n[data-id="${id}"]`); if (!g) return null; const r = g.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, id);
+  if (!r) throw new Error("box not visible: " + id);
+  await page.mouse.move(r.x, r.y, { steps: 12 }); await wait(350); await page.mouse.dblclick(r.x, r.y); await wait(1700);
+};
+await clip("05-drill-down", async () => {
+  await cap("Double-click a box to open the next level of detail"); await wait(2000); await dbl("server");
+  await cap("Keep going, all the way down to the files"); await wait(1200); await dbl("services");
+  await cap("Double-click a file to read its source"); await wait(1200); await dbl("f:lib/mailer.ts"); await wait(2600);
+  await page.keyboard.press("Escape"); await wait(500);
+  await cap("Press [ to climb back up one level"); await wait(1000); await page.keyboard.press("["); await wait(1700); await page.keyboard.press("["); await wait(1800); await cap("");
+});
+
 await ctx.close(); await browser.close();
 // one combined reel
-const clips = ["01-overview", "02-history-walkthrough", "03-diagnose-reach", "04-heat-fx"];
+const clips = ["01-overview", "02-history-walkthrough", "03-diagnose-reach", "04-heat-fx", "05-drill-down"];
 fs.writeFileSync(path.join(OUT, "_reel.txt"), clips.map((n) => `file '${path.join(OUT, n + ".mp4")}'`).join("\n"));
 ff(["-f", "concat", "-safe", "0", "-i", path.join(OUT, "_reel.txt"), "-c", "copy", path.join(OUT, "demo.mp4")]);
 fs.rmSync(path.join(OUT, "_reel.txt"));

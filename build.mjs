@@ -284,8 +284,11 @@ export function build(opts) {
     write("diffs.json", JSON.stringify(diffs));
     write("diffs.js", `window.__CODEMAP_DIFFS=${JSON.stringify(diffs).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")};`);
   } else for (const f of ["diffs.json", "diffs.js"]) fs.rmSync(path.join(outDir, f), { force: true });
-  if (source) write("source.json", JSON.stringify(deepRedact(source)));
-  else fs.rmSync(path.join(outDir, "source.json"), { force: true });
+  if (source) {
+    const sj = JSON.stringify(deepRedact(source));
+    write("source.json", sj);
+    write("source.js", `window.__CODEMAP_SOURCE=${sj.replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")};`); // file:// cannot fetch JSON, so the viewer loads this by script tag
+  } else for (const f of ["source.json", "source.js"]) fs.rmSync(path.join(outDir, f), { force: true });
 
   const outCount = history.commits.reduce((n, c) => n + c.out, 0);
   const summary = { ...counts, unplacedFiles: unplaced, outOfMapChanges: outCount, warnings, root: undefined, seconds: +((Date.now() - t0) / 1000).toFixed(2) };

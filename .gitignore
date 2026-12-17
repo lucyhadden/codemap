@@ -9,3 +9,4 @@ examples/index.json
 examples/build-summary.json
 examples/*/
 examples/preview.json
+examples/source.js

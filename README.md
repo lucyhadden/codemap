@@ -36,12 +36,14 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 
 <p align="center"><img src="docs/media/01-overview.gif" alt="Opening boxes, reading arrows and tables, finding a file" width="860"></p>
 
-- **Nested boxes** you open in place: system → containers → groups → files.
+- **Nested boxes** you open in place: system → containers → groups → files. **Double-click a box** to open the next level of detail (the view zooms in), and keep going all the way down to individual files. Double-click a file to see its diff, or its source if it has not changed. Double-click an open box to close it, press `[` to go up a level, or click the path on the info card.
 - **Arrows are real imports**, resolved for JS/TS/Svelte (tsconfig paths, workspaces, `exports` maps), Python, Go, Rust, Java/Kotlin, Apex and Salesforce LWC, and C/C++.
 - **Database tables** from Drizzle, JPA, SQL migrations and Prisma, with PK/FK markers.
 - **Find** (`/`) any box, file or table. Drag a box and it stays where you put it. Six themes.
 
 ![The map](docs/media/map.png)
+
+<p align="center"><img src="docs/media/05-drill-down.gif" alt="Double-clicking down from a container to a file's source" width="860"></p>
 
 ### History and walkthrough
 
@@ -91,7 +93,7 @@ The server binds to 127.0.0.1, needs a per-start token, and runs `claude -p` wit
 
 ## Keys
 
-`double-click` open/close · `drag` pan or move one box · `Ctrl/Cmd+wheel` zoom · `/` find · `W` walkthrough · `D` diagnose · `H` heat · `U` split/unified · `J`/`K` hunks · `P` PRs · `L` live · `0` fit · `Esc` clear · `?` help.
+`double-click` drill into a box, down to files · `[` up a level · `drag` pan or move one box · `Ctrl/Cmd+wheel` zoom · `/` find · `W` walkthrough · `D` diagnose · `H` heat · `U` split/unified · `J`/`K` hunks · `P` PRs · `L` live · `0` fit · `Esc` clear · `?` help.
 
 Build flags: `--since <date>` `--no-history` `--no-diffs` `--diff-cap <kb>` `--no-source` `--source-kb <n>` `--turns <n>` `--out <dir>` `--share`.
 

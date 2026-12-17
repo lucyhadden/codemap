@@ -46,7 +46,7 @@ Flags: `--since <date>`, `--no-history`, `--no-diffs`, `--diff-cap <kb>`, `--no-
 
 ## Using the viewer (tell the user)
 
-Double-click a box to open or close it, drag a box to move only that box, and drag empty space to pan. Ctrl/Cmd+wheel zooms, `/` finds, `W` starts a walkthrough of the commits picked on the timeline, and `?` shows all keys. Right-click a box and choose "Copy for Claude Code" to paste its context into a Claude Code session.
+Double-click a box to open the next level of detail (it zooms in; keep going down to files; double-click a file for its diff or source; double-click an open box to close it; `[` goes up a level), drag a box to move only that box, and drag empty space to pan. Ctrl/Cmd+wheel zooms, `/` finds, `W` starts a walkthrough of the commits picked on the timeline, and `?` shows all keys. Right-click a box and choose "Copy for Claude Code" to paste its context into a Claude Code session.
 
 ## Diagnosis, reach and export (work offline)
 
