@@ -112,6 +112,20 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 .finding .kd{font:700 10px var(--mono);text-transform:uppercase;padding:1px 6px;border-radius:4px;background:var(--line);margin-right:6px}.finding .m{color:var(--muted);font-size:11.5px;margin-top:3px}
 #focusbar{position:fixed;left:50%;transform:translateX(-50%);top:52px;display:none;align-items:center;gap:10px;padding:6px 12px;z-index:8;font-size:12.5px}
 .t-issue{fill:var(--del);font:700 10px var(--mono)}
+/* effects (inspired by the light / water / cloth scenes of the "HTML-in-Canvas" showcase; concepts only) */
+.fx .e.hl,.fx .e.add{stroke-dasharray:7 6;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-13}}
+.fx .n .box{filter:drop-shadow(0 2px 4px rgba(0,0,0,.28))}
+.rip{fill:none;stroke:var(--accent);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:rip 1.3s cubic-bezier(.2,.6,.3,1) forwards;pointer-events:none}
+@keyframes rip{from{transform:scale(.4);opacity:.85;stroke-width:3}to{transform:scale(5);opacity:0;stroke-width:.5}}
+#lamp{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s;background:radial-gradient(420px circle at var(--lx,50%) var(--ly,40%),rgba(255,236,190,.13),transparent 70%);mix-blend-mode:screen}
+.fx #lamp{opacity:1}[data-theme=light] .fx #lamp,[data-theme=pastel] .fx #lamp{mix-blend-mode:soft-light}
+.heat .n .box{fill:color-mix(in srgb,var(--del) calc(var(--heat,0) * 62%),var(--box))}
+.heat .n.open .box{fill:var(--open)}
+.heat #heatkey{display:flex}
+#heatkey{position:fixed;left:12px;bottom:calc(var(--tl,96px) + 14px);display:none;align-items:center;gap:6px;font-size:11px;color:var(--muted);z-index:5}
+#heatkey i{display:block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--box),var(--del))}
+@media (prefers-reduced-motion:reduce){.fx .e.hl,.fx .e.add{animation:none}.rip{animation-duration:.01s}}
 </style>
 </head>
 <body>
@@ -119,6 +133,8 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
   <h1 id="title"></h1><span class="meta" id="meta"></span><span class="sp"></span>
   <button id="bWalk" title="Walkthrough (W)">Walkthrough</button>
   <button id="bFind" title="Find (/ or Ctrl/Cmd+K)">Find</button>
+  <button id="bHeat" title="Heat: tint boxes by how often they change (H)">Heat</button>
+  <button id="bFx" title="Motion effects: flowing arrows, ripples, lamp light">FX</button>
   <button id="bDiag" title="Architecture diagnosis (D)">Diagnose</button>
   <button id="bExport" title="Export the map as PNG or SVG">Export</button>
   <button id="bPRs" class="srv" title="Pull requests (P)">PRs</button>
@@ -132,7 +148,7 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
   <defs>
     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
   </defs>
-  <g id="world"><g id="gN"></g><g id="gE"></g></g>
+  <g id="world"><g id="gN"></g><g id="gE"></g><g id="gR"></g></g>
 </svg>
 <div id="info" class="panel"></div>
 <div id="zoom" class="panel"><button id="zIn">+</button><button id="zOut">−</button><button id="zFit" title="Fit (0)">⤢</button></div>
@@ -151,6 +167,7 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 <tr><td><kbd>E</kbd></td><td>open selected file in your editor (if configured)</td></tr>
 <tr><td><kbd>D</kbd></td><td>diagnosis: cycles, mutual coupling, hotspots · click a finding to see it · <kbd>Esc</kbd> clears the highlight</td></tr>
 <tr><td>info card</td><td><b>Reach ↓ ↑</b> highlights everything a box depends on / that depends on it, transitively</td></tr>
+<tr><td><kbd>H</kbd></td><td>heat: tint boxes by how often they change · <b>FX</b> toggles flowing arrows, ripples and lamp light</td></tr>
 <tr><td><kbd>0</kbd></td><td>fit whole map · <kbd>R</kbd> reset dragged positions</td></tr>
 <tr><td><kbd>right-click</kbd></td><td>Copy for Claude Code</td></tr></table></div></div>
 <div class="overlay" id="code"><div class="win"><div class="hd"><span class="f" id="cf"></span><button id="cU">Split</button><button id="cP">◀ hunk</button><button id="cN">hunk ▶</button><button id="cR" class="srv" title="Review just this file">Review file</button><button id="cFull" class="srv" title="Show the whole file (from git)">Full file</button><button id="cCopy" class="srv" title="Copy the review as markdown">Copy review</button><button id="cE">Editor</button><button id="cX">Close</button></div><div class="tabs" id="ctabs"></div><div class="bd" id="cb"></div></div></div>
@@ -160,6 +177,7 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 <div id="prs" class="panel side"></div>
 <div id="live" class="panel side"></div>
 <div id="replay" class="panel side"></div>
+<div id="lamp"></div><div id="heatkey"><span>rarely changed</span><i></i><span>changes often</span></div>
 <div id="menu"></div><div id="toast"></div>
 <!--CODEMAP:ELK-->
 <!--CODEMAP:DATA-->
@@ -395,6 +413,7 @@ function render() {
   drawEdges(S);
   world.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
   updateInfo();
+  if (sel !== render.lastSel) { render.lastSel = sel; if (sel) ripple(sel); }
 }
 function drawNode(n, L, S) {
   const open_ = isOpen(n);
@@ -433,7 +452,8 @@ function drawNode(n, L, S) {
   }
   if (h) inner += `<text class="t-add" x="${L.w}" y="-4" text-anchor="end">+${h.add}<tspan class="t-del" dx="5">−${h.del}</tspan></text>`;
   const tip = [n.name, n.path, n.summary].filter(Boolean).join("\n");
-  return `<g class="${cls.join(" ")}" data-id="${esc(n.id)}" transform="translate(${L.x} ${L.y})"><title>${esc(tip)}</title>${inner}</g>`;
+  const ht = HEAT.get(n.id);
+  return `<g class="${cls.join(" ")}" data-id="${esc(n.id)}"${ht ? ` style="--heat:${ht.toFixed(2)}"` : ""} transform="translate(${L.x} ${L.y})"><title>${esc(tip)}</title>${inner}</g>`;
 }
 function borderPoint(r, tx, ty) {
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
@@ -1061,7 +1081,7 @@ $("#prs").addEventListener("click", async (e) => {
 const PATHIDX = new Map([...N.values()].filter((n) => n.path).map((n) => [n.path, n.id]));
 let liveCtl = null, liveList = [], follow = false;
 function stopLive() { liveCtl?.abort(); liveCtl = null; }
-function pulseNode(id) { const g = $(`.n[data-id="${CSS.escape(id)}"]`); if (!g) return; g.classList.add("pulse"); setTimeout(() => g.classList.remove("pulse"), 1500); }
+function pulseNode(id) { ripple(id); const g = $(`.n[data-id="${CSS.escape(id)}"]`); if (!g) return; g.classList.add("pulse"); setTimeout(() => g.classList.remove("pulse"), 1500); }
 function paintLiveList() { const ul = $("#lL"); if (ul) ul.innerHTML = liveList.slice(0, 40).map((x) => `<li title="${esc(x.path)}">${new Date(x.ts).toLocaleTimeString()} ${esc(x.path)}${x.id ? "" : " (not on map)"}</li>`).join(""); }
 async function openLive() {
   const el = $("#live");
@@ -1244,6 +1264,33 @@ $("#bExport").onclick = (e) => {
 };
 $("#bDiag").onclick = () => togglePanel("diag");
 
+// ---------------------------------------------------------------- effects: heat, ripples, lamp
+const HEAT = new Map(); // node id -> 0..1 (files by commit count; groups by their hottest file)
+(function () {
+  let max = 0; for (const v of churn.values()) max = Math.max(max, v);
+  if (!max) return;
+  const f = (n) => { if (n.kind === "file") { const h = Math.sqrt((churn.get(n.id) || 0) / max); if (h) HEAT.set(n.id, h); return h; } let m = 0; for (const c of n.children) m = Math.max(m, f(c)); if (m) HEAT.set(n.id, m * 0.85); return m; };
+  f(ROOT);
+})();
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let FX = store.get("fx", !reduce), HEATON = store.get("heat", false);
+function applyFx() {
+  document.body.classList.toggle("fx", FX); document.body.classList.toggle("heat", HEATON && HEAT.size > 0);
+  $("#bFx").classList.toggle("on", FX); $("#bHeat").classList.toggle("on", HEATON); $("#bHeat").style.display = HEAT.size ? "" : "none";
+}
+function ripple(id) {
+  if (!FX) return; const L = layout.get(id); if (!L) return;
+  const g = $("#gR"), c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("class", "rip"); c.setAttribute("cx", L.x + L.w / 2); c.setAttribute("cy", L.y + L.h / 2); c.setAttribute("r", Math.max(18, Math.min(L.w, L.h) / 2));
+  g.appendChild(c); setTimeout(() => c.remove(), 1400);
+  while (g.childNodes.length > 8) g.firstChild.remove();
+}
+$("#bFx").onclick = () => { FX = !FX; store.set("fx", FX); applyFx(); };
+$("#bHeat").onclick = () => { HEATON = !HEATON; store.set("heat", HEATON); applyFx(); render(); };
+let lampRaf = 0;
+document.addEventListener("pointermove", (e) => { if (!FX || lampRaf) return; lampRaf = requestAnimationFrame(() => { lampRaf = 0; const l = $("#lamp"); l.style.setProperty("--lx", e.clientX + "px"); l.style.setProperty("--ly", e.clientY + "px"); }); });
+applyFx();
+
 // ---------------------------------------------------------------- themes + keys
 const THEMES = ["auto", "light", "dark", "pastel", "blueprint", "neon"];
 const themeSel = $("#theme");
@@ -1266,6 +1313,7 @@ addEventListener("keydown", (e) => {
   else if (k === "j" || k === "J") hunkJump(1);
   else if (k === "k" || k === "K") hunkJump(-1);
   else if (k === "d" || k === "D") togglePanel("diag");
+  else if ((k === "h" || k === "H") && HEAT.size) $("#bHeat").click();
   else if (HAS_SERVER && (k === "p" || k === "P")) togglePanel("prs");
   else if (HAS_SERVER && (k === "l" || k === "L")) togglePanel("live");
   else if (k === "0") fitAll();

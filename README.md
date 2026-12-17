@@ -12,6 +12,10 @@
 |---|---|---|
 | ![diff](docs/media/code-diff.png) | ![diagnosis](docs/media/diagnosis.png) | ![reach](docs/media/reach.png) |
 
+| Heat (what changes most) |
+|---|
+| ![heat](docs/media/heat.png) |
+
 <sub>Screens are from the bundled Shelf example. Regenerate with `npm run media` (needs Chrome and ffmpeg).</sub>
 
 
@@ -58,6 +62,13 @@ Read-only on your repo (git runs through argument arrays only, never touches ref
 ## Status
 
 Core and the optional server are built and tested (`npm test`, 27 tests). Replay internals (`replay.mjs`) and the isolated "test this out in repo" stack are interface-only: the spec for them has not been supplied. The Claude-turns hook (`turnhook.mjs`) is also not built. See `DECISIONS.md` for every choice made where the spec was open.
+
+## Heat and motion
+
+- **Heat (`H`)**: tints boxes by how often they changed in the git history, so the busy parts of a codebase glow. Groups take their hottest file.
+- **FX**: arrows you select flow in the direction of the dependency, selecting or a live file change sends a ripple out from the box, and a soft lamp follows the pointer. Off automatically for `prefers-reduced-motion`; toggle with the FX button.
+
+The light, ripple and cloth scenes of the "HTML-in-Canvas Explained" showcase were the inspiration (concepts only; none of its code is used).
 
 ## Diagnosis, reach and export (work offline)
 

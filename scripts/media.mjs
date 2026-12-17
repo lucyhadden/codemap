@@ -29,6 +29,7 @@ await page.reload(); await wait(1500);
 await cm(async () => { const c = window.__codemap; for (const id of c.N.keys()) { const n = c.N.get(id); if (n.children.length && !c.open.has(id)) c.toggle(n); } });
 await wait(1200);
 await page.keyboard.press("0"); await wait(900); await shot("map");
+await page.keyboard.press("h"); await wait(700); await shot("heat"); await page.keyboard.press("h"); await wait(400);
 
 // pick a commit
 const chips = await page.$$("#tlc .c"); await chips[chips.length - 2].click(); await wait(1200); await shot("history");
