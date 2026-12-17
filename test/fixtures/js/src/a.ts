@@ -1,0 +1,10 @@
+import { b } from "./b";
+import { c } from "@app/c";
+import lib from "@lib";
+import React from "react";
+import { Button } from "@acme/ui/button";
+import { ui } from "@acme/ui";
+import { e } from "./e.js";
+const d = await import("./d");
+const f = require("./f");
+export * from "./g";

@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+.codemap/
+examples/codemap.html
+examples/diffs.js
+examples/diffs.json
+examples/source.json
+examples/index.json
+examples/build-summary.json
+examples/*/
+examples/preview.json

@@ -1,0 +1,13 @@
+model Account {
+  id      Int      @id @default(autoincrement())
+  name    String   @map("account_name")
+  owner   Owner    @relation(fields: [ownerId], references: [id])
+  ownerId Int
+  tags    Tag[]
+  @@map("accounts")
+}
+model Owner {
+  id Int @id
+  accounts Account[]
+}
+model Tag { id Int @id }

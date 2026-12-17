@@ -1,0 +1,16 @@
+{
+  "name": "codemap",
+  "version": "0.1.0",
+  "description": "Turn a repo into an interactive architecture map in one self-contained HTML file. A Claude Code skill.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/codemap.test.mjs test/serve.test.mjs",
+    "example": "node examples/make-shelf.mjs && node build.mjs examples/shelf.json",
+    "serve": "node serve.mjs",
+    "media": "node examples/make-shelf.mjs && node build.mjs examples/shelf.json && node scripts/media.mjs"
+  }
+}
