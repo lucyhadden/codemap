@@ -205,7 +205,7 @@ test("end to end: example repo -> codemap.html, nothing secret in any output, un
   const diffs = JSON.parse(fs.readFileSync(path.join(out, "diffs.json"), "utf8"));
   assert.ok(Object.values(diffs).some((d) => d["lib/config.ts"]?.includes("[secret removed]")), "redacted marker present in the diff that added the key");
   const data = JSON.parse(html.match(/<script id="codemap-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(data.history.length, 4);
+  assert.equal(data.history.length, 6);
   assert.ok(data.edges.some((e) => e.from === "f:components/BookList.tsx" && e.to === "f:app/api/books/route.ts" && e.label === "fetch"), "next fetch arrow");
   assert.ok(data.edges.some((e) => e.kind === "fk"), "FK arrows");
   const ds = JSON.stringify(data.tree);

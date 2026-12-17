@@ -1228,7 +1228,7 @@ const SEV = ["", "info", "warn", "high"];
 function openDiag() {
   const el = $("#diag"); const c = { cycle: 0, coupling: 0, hotspot: 0 }; FINDINGS.forEach((f) => c[f.type]++);
   el.innerHTML = `<h3>Diagnosis <span class="sp"></span><button id="dX">✕</button></h3>
-    <div class="t-mut" style="color:var(--muted)">${FILES.length} files · ${[...OUT.values()].reduce((s, x) => s + x.size, 0)} imports · ${c.cycle} cycles · ${c.coupling} coupling · ${c.hotspot} hotspots</div>
+    <div class="t-mut" style="color:var(--muted)">${FILES.length} files · ${[...OUT.values()].reduce((s, x) => s + x.size, 0)} imports · ${c.cycle} cycle${c.cycle === 1 ? "" : "s"} · ${c.coupling} coupling · ${c.hotspot} hotspots</div>
     <div class="row"><button id="dCopy">Copy fix tasks</button></div>` +
     (FINDINGS.length ? FINDINGS.map((f, i) => `<div class="finding sev${f.sev}" data-i="${i}"><span class="kd">${f.type}</span><b>${esc(f.title)}</b><div class="m">${esc(f.detail)}</div></div>`).join("") : `<div class="note" style="padding:8px 0">No cycles, mutual dependencies or hotspots found.</div>`);
   $("#dX").onclick = () => closePanel("diag");

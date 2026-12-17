@@ -40,7 +40,7 @@
             "summary": "API routes and business logic",
             "children": [
               { "id": "api", "name": "API routes", "summary": "HTTP endpoints", "paths": ["app/api/**"] },
-              { "id": "services", "name": "Services", "summary": "Email and configuration", "paths": ["lib/mailer.ts", "lib/config.ts", "lib/db.ts"] },
+              { "id": "services", "name": "Services", "summary": "Email and configuration", "paths": ["lib/mailer.ts", "lib/config.ts", "lib/db.ts", "lib/reminders.ts"] },
               { "id": "shared", "name": "Shared", "summary": "Helpers used everywhere", "quiet": true, "paths": ["lib/utils.ts"] }
             ]
           },

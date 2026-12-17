@@ -53,6 +53,22 @@ const steps = [
       "app/api/books/route.ts": `import { db } from "@/lib/db";\nimport { books, loans } from "@/lib/schema";\nimport { sendReminder } from "@/lib/mailer";\n\n/** GET /api/books lists every book and its open loans. */\nexport async function GET() {\n  const all = await db.select().from(books);\n  const out = await db.select().from(loans);\n  if (out.length > 5) await sendReminder("team@example.com", "overdue books");\n  return Response.json({ all, out });\n}\n`,
     },
   },
+  {
+    msg: "Schedule overdue reminders",
+    date: "2026-02-02T10:00:00",
+    files: {
+      "lib/reminders.ts": `import { sendReminder } from "./mailer";\nimport { titleCase } from "@/lib/utils";\n\n/** Decides when a loan reminder is due. */\nexport const dueIn = (days: number) => days * 86_400_000;\nexport async function remindIfOverdue(to: string, title: string, days: number) {\n  if (days > 14) await sendReminder(to, titleCase(title));\n}\n`,
+      "lib/mailer.ts": `import { config } from "./config";\nimport { dueIn } from "./reminders";\nimport { titleCase } from "@/lib/utils";\n\nexport const quietHours = dueIn(1);\n\n/** Sends a reminder email through Resend. */\nexport async function sendReminder(to: string, title: string) {\n  await fetch("https://api.resend.com/emails", {\n    method: "POST",\n    headers: { Authorization: \`Bearer \${process.env.RESEND_KEY}\` },\n    body: JSON.stringify({ from: config.fromAddress, to, subject: \`Return \${titleCase(title)}\` }),\n  });\n}\n`,
+    },
+  },
+  {
+    msg: "Use the shared helpers in the list and the API",
+    date: "2026-02-09T10:00:00",
+    files: {
+      "components/BookList.tsx": `"use client";\nimport { useEffect, useState } from "react";\nimport { BookCard } from "./BookCard";\nimport { titleCase } from "@/lib/utils";\n\n/** Fetches and renders all books. */\nexport function BookList() {\n  const [books, setBooks] = useState<{ id: number; title: string }[]>([]);\n  useEffect(() => {\n    fetch("/api/books").then((r) => r.json()).then((d) => setBooks(d.all.map((b: { id: number; title: string }) => ({ ...b, title: titleCase(b.title) }))));\n  }, []);\n  return <ul>{books.map((b) => <BookCard key={b.id} title={b.title} />)}</ul>;\n}\n`,
+      "app/api/books/route.ts": `import { db } from "@/lib/db";\nimport { books, loans } from "@/lib/schema";\nimport { remindIfOverdue } from "@/lib/reminders";\nimport { titleCase } from "@/lib/utils";\n\n/** GET /api/books lists every book and its open loans. */\nexport async function GET() {\n  const all = (await db.select().from(books)).map((b) => ({ ...b, title: titleCase(b.title) }));\n  const out = await db.select().from(loans);\n  if (out.length > 5) await remindIfOverdue("team@example.com", "overdue books", 20);\n  return Response.json({ all, out });\n}\n`,
+    },
+  },
 ];
 
 const git = (args, env = {}) => {

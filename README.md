@@ -1,102 +1,136 @@
 # Codemap
 
-<p align="center"><img src="docs/media/demo.gif" alt="Codemap demo: map, history, walkthrough, diff, diagnosis" width="860"></p>
+**See how a codebase fits together.** Codemap turns a repo into one interactive map: nested boxes for the areas of the code, arrows from the real imports, database tables with their keys, and a git timeline that lights up what any change touched.
 
-<p align="center"><a href="docs/media/demo.mp4">Watch the demo as MP4</a></p>
+<p align="center"><img src="docs/media/02-history-walkthrough.gif" alt="Picking a commit, then a guided walkthrough with before/after diffs" width="860"></p>
+<p align="center"><sub>Pick a commit, press <kbd>W</kbd>, and Codemap walks you through the change. <a href="docs/media/demo.mp4">Watch the full tour, under two minutes (MP4)</a>.</sub></p>
 
-| The map | Pick a commit | Walkthrough |
-|---|---|---|
-| ![map](docs/media/map.png) | ![history](docs/media/history.png) | ![walkthrough](docs/media/walkthrough.png) |
+The output is **one self-contained HTML file** that opens straight from disk: no server, no network, no web fonts. It is also a [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills): Claude writes the model (the names and grouping a person would use), and the scanner supplies the facts.
 
-| Before / after, file by file | Diagnosis | Reach |
-|---|---|---|
-| ![diff](docs/media/code-diff.png) | ![diagnosis](docs/media/diagnosis.png) | ![reach](docs/media/reach.png) |
+## Install
 
-| Heat (what changes most) |
-|---|
-| ![heat](docs/media/heat.png) |
+You need Node 18+ and `git`. There is nothing to `npm install` (the layout engine is vendored).
 
-<sub>Screens are from the bundled Shelf example. Regenerate with `npm run media` (needs Chrome and ffmpeg).</sub>
-
-
-Turn a repo into an interactive map: system → containers a person would name → groups → files, drawn as nested boxes you open in place. Arrows come from real imports, database boxes show real tables with PK/FK markers, and a commit timeline lights up what each change touched.
-
-The output is **one self-contained HTML file** that opens straight from disk. No server, no network, no web fonts.
-
-This repo is a [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills): Claude writes the model (the names and grouping), and the scanner supplies the facts.
-
-## Install as a skill
+**As a Claude Code skill** (recommended)
 
 ```bash
-git clone <this-repo> ~/.claude/skills/codemap      # personal skill
-# or: git clone <this-repo> <your-project>/.claude/skills/codemap
+git clone https://github.com/lucyhadden/codemap ~/.claude/skills/codemap
 ```
 
-Then ask Claude Code: *"Map this repo with codemap."*
+Then, in any repo, ask Claude Code: *"Map this repo with codemap."* It reads the repo, writes `.codemap/model.json`, builds the map and tells you what to open.
 
-Requirements: Node 18+ and `git`. No `npm install`; ELK.js is vendored.
-
-## Use it by hand
+**Or by hand**
 
 ```bash
-node examples/make-shelf.mjs                 # builds a demo repo with 4 commits
-node build.mjs examples/shelf.json           # -> examples/codemap.html
+git clone https://github.com/lucyhadden/codemap && cd codemap
+node examples/make-shelf.mjs                   # a small demo repo with 6 commits
+node build.mjs examples/shelf.json             # writes examples/codemap.html
+open examples/codemap.html                     # macOS; use xdg-open / start elsewhere
 ```
 
-Open `examples/codemap.html`. For your own repo, write `.codemap/model.json` (see `references/model-schema.md`) and run `node build.mjs .codemap/model.json`.
+For your own repo, write `.codemap/model.json` (field reference in [`references/model-schema.md`](references/model-schema.md); copy the shape of [`examples/shelf.json`](examples/shelf.json)) and run `node build.mjs .codemap/model.json`. Keep `diffs.js` next to `codemap.html`, because the diff view loads it.
 
-Flags: `--since <date>` `--no-history` `--no-diffs` `--diff-cap <kb>` `--no-source` `--source-kb <n>` `--turns <n>` `--out <dir>` `--share`.
+## What it does
 
-## Viewer keys
+### The map
 
-`double-click` open/close (or open a changed file's diff) · `drag` pan / move one box · `Ctrl/Cmd+wheel` zoom · `/` find · `W` walkthrough · `U` split/unified · `J`/`K` hunks · `0` fit · `?` help.
+<p align="center"><img src="docs/media/01-overview.gif" alt="Opening boxes, reading arrows and tables, finding a file" width="860"></p>
 
-## What it understands
+- **Nested boxes** you open in place: system → containers → groups → files.
+- **Arrows are real imports**, resolved for JS/TS/Svelte (tsconfig paths, workspaces, `exports` maps), Python, Go, Rust, Java/Kotlin, Apex and Salesforce LWC, and C/C++.
+- **Database tables** from Drizzle, JPA, SQL migrations and Prisma, with PK/FK markers.
+- **Find** (`/`) any box, file or table. Drag a box and it stays where you put it. Six themes.
 
-Imports for JS/TS/Svelte (tsconfig paths, workspaces, `exports` maps), Python, Go, Rust, Java/Kotlin, Apex (+ Salesforce LWC), C/C++. Tables from Drizzle, JPA, SQL migrations and Prisma. Optional Next.js mode links `fetch("/api/…")` to route handlers.
+![The map](docs/media/map.png)
 
-## Safety
+### History and walkthrough
 
-Read-only on your repo (git runs through argument arrays only, never touches refs, worktree or stash). Secrets are redacted from every output file. Nothing is ever posted anywhere. Review any map of a private repo before you share it, and use `--share` to strip local paths.
+- A **timeline** of every commit. Click one (shift for a range, ⌘/Ctrl to add): the files it touched light up with +/− counts, and arrows added or removed by the change are drawn green or red.
+- **Walkthrough** (`W`): an overview, then each changed area, then individual files, then a review step. Step with ◀ ▶ or hit Play.
+- **Before / after, file by file**: GitHub-style split or unified diff with line numbers, syntax colour and changed-word highlighting. `J`/`K` jump between hunks.
 
-## Status
+| Pick a commit | Walkthrough | File by file |
+|---|---|---|
+| ![history](docs/media/history.png) | ![walkthrough](docs/media/walkthrough.png) | ![diff](docs/media/code-diff.png) |
 
-Core and the optional server are built and tested (`npm test`, 27 tests). Replay internals (`replay.mjs`) and the isolated "test this out in repo" stack are interface-only: the spec for them has not been supplied. The Claude-turns hook (`turnhook.mjs`) is also not built. See `DECISIONS.md` for every choice made where the spec was open.
+### Diagnose, reach and export
 
-## Heat and motion
+<p align="center"><img src="docs/media/03-diagnose-reach.gif" alt="Diagnosis findings and reach tracing" width="860"></p>
 
-- **Heat (`H`)**: tints boxes by how often they changed in the git history, so the busy parts of a codebase glow. Groups take their hottest file.
-- **FX**: arrows you select flow in the direction of the dependency, selecting or a live file change sends a ripple out from the box, and a soft lamp follows the pointer. Off automatically for `prefers-reduced-motion`; toggle with the FX button.
+- **Diagnose** (`D`) reads the import arrows and lists dependency cycles, groups that depend on each other, and hotspots (many dependents, changed often). Click a finding to see the files involved. Groups show a ⚠ count. "Copy fix tasks" gives Claude Code a ready list.
+- **Reach**: select a box and trace everything it depends on, or everything that depends on it, however indirectly.
+- **Export** the current view as a PNG (2×) or SVG.
 
-The light, ripple and cloth scenes of the "HTML-in-Canvas Explained" showcase were the inspiration (concepts only; none of its code is used).
+| Diagnosis | Reach |
+|---|---|
+| ![diagnosis](docs/media/diagnosis.png) | ![reach](docs/media/reach.png) |
 
-## Diagnosis, reach and export (work offline)
+### Heat and motion
 
-- **Diagnose (`D`)**: reads the import arrows and lists dependency cycles, groups that depend on each other, groups whose imports mostly leave them, and hotspots (many dependents x frequent change). Click a finding to light up the files involved; groups show a warning count; "Copy fix tasks" gives Claude Code a ready list.
-- **Reach**: on a selected box, Reach down/up/both highlights everything it transitively depends on or that depends on it. `Esc` clears.
-- **Export**: PNG (2x) or SVG of the current map, with the active highlight in the title.
+<p align="center"><img src="docs/media/04-heat-fx.gif" alt="Heat map and flowing arrows" width="860"></p>
 
-These were inspired by [archify](https://github.com/tt-a1i/archify) (Apache-2.0), whose Architecture Diagnosis, reach tracing and share exports are the idea source. No archify code is used; Codemap computes everything from its own scan.
+- **Heat** (`H`) tints boxes by how often they changed, so the busy parts of a codebase glow.
+- **FX**: selected arrows flow in the direction of the dependency, selecting a box sends a ripple out from it, and a soft lamp follows the pointer. It switches itself off for `prefers-reduced-motion`.
 
-## Optional server
+![Heat](docs/media/heat.png)
+
+### Optional live server
 
 ```bash
 node serve.mjs .codemap/model.json      # then open http://127.0.0.1:8787/
 ```
 
-Ask Claude about a box, narrated walkthrough, Claude review (copy as markdown, or "Post to GitHub…" which asks for confirmation and posts a COMMENT review only), PRs panel (`P`, needs `gh`; PR heads are fetched only into `refs/codemap/pr/*`), live view (`L`) and whole-file diff context. Security: 127.0.0.1 only, Host check, random 24-byte token per start, POSTs also require a same-origin `Origin`, `/ask` runs `claude -p --tools Read,Grep,Glob --strict-mcp-config`, max 3 at once.
+The same page, plus the features that need a live connection:
 
-## Layout
+- **Ask Claude** about any box (right-click), and a **narrated walkthrough** where Claude explains each step.
+- **PRs panel** (`P`, needs the [`gh` CLI](https://cli.github.com)): every open PR in the repos on the map, and your own branch when it is ahead or has uncommitted changes. "Load & walk through" opens one as the change.
+- **Claude review**: the last walkthrough step. Claude reads the repo's own guidance, compares against similar code, and leaves bug / suggestion / question / nit / praise comments under the relevant lines. "Review file" reviews just the file you are looking at. Copy it as markdown, or "Post to GitHub…" (asks you to confirm, posts a COMMENT review only).
+- **Live view** (`L`): your running dev server in a frame, with files pulsing on the map as they change.
+
+The server binds to 127.0.0.1, needs a per-start token, and runs `claude -p` with read-only tools. It needs the [`claude` CLI](https://docs.claude.com/en/docs/claude-code) for ask, narration and review. PR heads are fetched only into `refs/codemap/pr/*`; your branches, working tree and stash are never touched.
+
+## Keys
+
+`double-click` open/close · `drag` pan or move one box · `Ctrl/Cmd+wheel` zoom · `/` find · `W` walkthrough · `D` diagnose · `H` heat · `U` split/unified · `J`/`K` hunks · `P` PRs · `L` live · `0` fit · `Esc` clear · `?` help.
+
+Build flags: `--since <date>` `--no-history` `--no-diffs` `--diff-cap <kb>` `--no-source` `--source-kb <n>` `--turns <n>` `--out <dir>` `--share`.
+
+## Safety
+
+Read-only on your repo: git runs through argument arrays only, and never touches refs, worktree or stash. Secrets are redacted from every output file. The only thing that can write to GitHub is the "Post to GitHub…" button, after a confirmation. Review any map of a private repo before you share it, and use `--share` to strip local paths.
+
+## Status
+
+Built and tested (`npm test`, 28 tests): the scanner, resolvers, viewer, and the optional server. **Not built:** `replay.mjs` (before/after video replay), the isolated "test this out in repo" stack, and the Claude-turns hook. They have routes and UI placeholders that say so. [`DECISIONS.md`](DECISIONS.md) records every choice made where the spec was open.
+
+## Repo layout
 
 ```
 SKILL.md            skill entry point for Claude
 build.mjs           scanner / page builder
 serve.mjs           optional local server (ask, review, PRs, live)
-replay.mjs          replay interface (internals not specified yet)
 viewer.html         template for codemap.html
-lib/                glob, model, walker, resolvers, db, git, redact, summary
-vendor/             ELK.js (EPL-2.0)
+lib/                glob, model, walker, resolvers, db, git, redact, summary, review, prs
+vendor/             ELK.js layout engine (EPL-2.0)
 examples/           shelf.json + demo repo generator
+scripts/media.mjs   regenerates the screenshots and videos in docs/media
 references/         model schema
 test/               fixtures + tests
 ```
+
+## Regenerating the media
+
+The screenshots and videos in this README are recorded from the bundled Shelf example (never a real repo) by `scripts/media.mjs`. You need Chrome and [ffmpeg](https://ffmpeg.org).
+
+```bash
+npm i --no-save playwright-core
+npm run media
+```
+
+## Credits
+
+Heat, flow and ripple effects take their ideas from the light, water and cloth scenes of the "HTML-in-Canvas Explained" showcase. Diagnosis, reach tracing and exports take their ideas from [archify](https://github.com/tt-a1i/archify) (Apache-2.0). Only ideas: no code from either is used. Layout by [ELK.js](https://github.com/kieler/elkjs).
+
+## License
+
+MIT, see [`LICENSE`](LICENSE).
