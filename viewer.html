@@ -105,8 +105,42 @@ tr.cmt .kd{font:700 10px var(--mono);text-transform:uppercase;padding:1px 6px;bo
 tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{background:var(--accent);color:#fff}tr.cmt .kd.praise{background:var(--add);color:#fff}
 .verdict{display:inline-block;font:700 11px var(--mono);text-transform:uppercase;padding:2px 8px;border-radius:5px;background:var(--line)}
 .cmtitem{border-top:1px solid var(--line);padding:6px 0;cursor:pointer}.cmtitem:hover{background:var(--hit)}
-#walk .rev{max-height:34vh;overflow:auto;margin:0 0 10px;font-size:12.5px}
-#bar select.srv{padding:3px 6px}
+#walk .rev{max-height:46vh;overflow:auto;margin:0 0 10px;font-size:12.5px}
+.rvhead{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rvhead .sp{flex:1}
+.verdict.approve{background:var(--add);color:#fff}.verdict.request_changes{background:var(--del);color:#fff}
+.rvwhy{color:var(--muted);font-style:italic;margin:4px 0 0}
+.sevb{font:700 10px var(--mono);text-transform:uppercase;padding:1px 6px;border-radius:4px;color:#fff;background:var(--muted);flex:none}
+.sevb.critical{background:#8b1010}.sevb.high{background:var(--del)}.sevb.medium{background:#c98a00}.sevb.low{background:var(--accent)}
+.tag{font:10.5px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;flex:none}
+.rvf{display:flex;gap:4px;margin:8px 0 2px;flex-wrap:wrap;align-items:center}.rvf button{font-size:11.5px;padding:2px 8px}.rvf button.on{background:var(--accent);color:#fff;border-color:var(--accent)}.rvf .sp{flex:1}
+details.rc{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;margin-top:6px;background:var(--panel)}
+details.rc.sev3{border-left-color:var(--del)}details.rc.sev2{border-left-color:#c98a00}details.rc.sev1{border-left-color:var(--accent)}details.rc.sev4{border-left-color:#8b1010}
+details.rc>summary{list-style:none;cursor:pointer;padding:6px 10px;display:flex;gap:6px;align-items:baseline}
+details.rc>summary::-webkit-details-marker{display:none}
+details.rc>summary::before{content:"▸";color:var(--muted);flex:none;width:10px}details.rc[open]>summary::before{content:"▾"}
+details.rc>summary:hover{background:var(--hit)}
+.rc .ttl{font-weight:600;flex:1;min-width:0}.rc .loc{color:var(--muted);font:11px var(--mono);flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl}
+.rcb{padding:0 10px 9px 26px}
+.rcb h5{margin:9px 0 2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.rcb p{margin:0;white-space:pre-wrap}
+.sugg{margin:4px 0 0;border:1px solid var(--line);border-radius:6px;font:11.5px/1.45 var(--mono);overflow:auto;max-height:260px}
+.sugg div{white-space:pre-wrap;padding:0 8px;word-break:break-all}.sugg .o{background:light-dark(#ffebe9,#3a1818)}.sugg .n{background:light-dark(#e6ffec,#12301f)}
+.rcb .acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}.rcb .acts button{font-size:11.5px;padding:2px 8px}
+details.rs{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}details.rs>summary{cursor:pointer;font-weight:600}details.rs>summary .t-mut{font-weight:400}
+details.rs ul{margin:4px 0 0;padding-left:20px}details.rs li{margin:3px 0}
+.risk{font:700 9.5px var(--mono);text-transform:uppercase;margin-right:4px}.risk.high{color:var(--del)}.risk.medium{color:#c98a00}.risk.low{color:var(--accent)}
+tr.cmt .rcb{padding:0 0 2px 16px}tr.cmt .rch{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;cursor:pointer;list-style:none}tr.cmt .rch::-webkit-details-marker{display:none}
+tr.cmt .rch::before{content:"▸";color:var(--muted);width:10px}tr.cmt details[open]>.rch::before{content:"▾"}tr.cmt+tr.cmt td{border-top:1px solid var(--line)}
+.dd{position:relative}
+.dd .ddb .car{font-size:10px;color:var(--muted)}.dd.open>.ddb{border-color:var(--accent)}
+.dd .ddm{position:absolute;right:0;top:calc(100% + 5px);min-width:230px;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 28px #0004;padding:4px;display:none;z-index:30}
+.dd.open>.ddm{display:block}
+.ddi{display:flex;width:100%;align-items:center;gap:6px;border:0;background:transparent;text-align:left;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.ddi::before{content:"";width:14px;flex:none;font-size:12px}.ddi.on::before{content:"✓"}
+.ddi:hover:not(:disabled),.ddi:focus-visible{background:var(--accent);color:#fff;outline:none}.ddi:hover kbd{color:var(--ink)}
+.ddi kbd{margin-left:auto}
+.ddh{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 10px 2px 30px}
+.ddsep{height:1px;background:var(--line);margin:4px 2px}
 .finding{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;padding:7px 10px;margin-top:8px;cursor:pointer}.finding:hover{background:var(--hit)}
 .finding.sev3{border-left-color:var(--del)}.finding.sev2{border-left-color:#e0a100}.finding.sev1{border-left-color:var(--accent)}
 .finding .kd{font:700 10px var(--mono);text-transform:uppercase;padding:1px 6px;border-radius:4px;background:var(--line);margin-right:6px}.finding .m{color:var(--muted);font-size:11.5px;margin-top:3px}
@@ -128,7 +162,7 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 @media (prefers-reduced-motion:reduce){.e.hl,.e.add{animation:none}.rip{animation-duration:.01s}}
 #info{pointer-events:none}#info button,#info a{pointer-events:auto} /* boxes under the card stay clickable, so you can keep drilling */
 .crumbs{font-size:11px;color:var(--muted);margin-bottom:6px;line-height:1.5}.crumbs a{cursor:pointer;color:var(--accent)}.crumbs a:hover{text-decoration:underline}
-.srcmode #cU,.srcmode #cP,.srcmode #cN,.srcmode #cR,.srcmode #cFull,.srcmode #cCopy{display:none!important}
+.srcmode #cU,.srcmode #cP,.srcmode #cN,.srcmode #cR,.srcmode #ddCode{display:none!important}
 </style>
 </head>
 <body>
@@ -136,15 +170,25 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
   <h1 id="title"></h1><span class="meta" id="meta"></span><span class="sp"></span>
   <button id="bWalk" title="Walkthrough (W)">Walkthrough</button>
   <button id="bFind" title="Find (/ or Ctrl/Cmd+K)">Find</button>
-  <button id="bHeat" title="Heat: tint boxes by how often they change (H)">Heat</button>
-  <button id="bFx" title="Motion effects: flowing arrows, ripples, lamp light">FX</button>
-  <button id="bDiag" title="Architecture diagnosis (D)">Diagnose</button>
-  <button id="bExport" title="Export the map as PNG or SVG">Export</button>
-  <button id="bPRs" class="srv" title="Pull requests (P)">PRs</button>
-  <button id="bLive" class="srv" title="Live view (L)">Live</button>
-  <button id="bReplay" class="srv" title="Before/after replay of the selected changes">Replay</button>
-  <select id="rmodel" class="srv" title="Model used for review, ask and narration"></select>
-  <select id="theme" title="Theme"></select>
+  <div class="dd srv" id="ddReview"><button class="ddb" aria-haspopup="menu" aria-expanded="false">Review <span class="car">▾</span></button><div class="ddm" role="menu">
+    <button class="ddi" id="bRevNow" role="menuitem" title="Claude reviews the selected commits or PR">Review selected changes</button>
+    <button class="ddi" id="bPRs" role="menuitem">Pull requests<kbd>P</kbd></button>
+    <div class="ddsep"></div>
+    <button class="ddi" id="bLive" role="menuitem">Live view<kbd>L</kbd></button>
+    <button class="ddi" id="bReplay" role="menuitem" title="Before/after replay of the selected changes">Replay</button>
+    <div class="ddsep"></div>
+    <div class="ddh">Claude model</div><div id="rmodel" role="group"></div>
+  </div></div>
+  <div class="dd" id="ddMap"><button class="ddb" aria-haspopup="menu" aria-expanded="false">Map <span class="car">▾</span></button><div class="ddm" role="menu">
+    <button class="ddi" id="bDiag" role="menuitem" title="Cycles, mutual coupling, hotspots">Diagnose<kbd>D</kbd></button>
+    <button class="ddi" id="bHeat" role="menuitemcheckbox" title="Tint boxes by how often they change">Heat map<kbd>H</kbd></button>
+    <button class="ddi" id="bFx" role="menuitemcheckbox" title="Flowing arrows, ripples, lamp light">Motion effects</button>
+    <div class="ddsep"></div>
+    <button class="ddi" id="bExpPng" role="menuitem">Export PNG (2×)</button>
+    <button class="ddi" id="bExpSvg" role="menuitem">Export SVG</button>
+    <div class="ddsep"></div>
+    <div class="ddh">Theme</div><div id="theme" role="group"></div>
+  </div></div>
   <button id="bHelp" title="Keys (?)">?</button>
 </div>
 <svg id="stage" xmlns="http://www.w3.org/2000/svg">
@@ -171,10 +215,11 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 <tr><td><kbd>E</kbd></td><td>open selected file in your editor (if configured)</td></tr>
 <tr><td><kbd>D</kbd></td><td>diagnosis: cycles, mutual coupling, hotspots · click a finding to see it · <kbd>Esc</kbd> clears the highlight</td></tr>
 <tr><td>info card</td><td><b>Reach ↓ ↑</b> highlights everything a box depends on / that depends on it, transitively</td></tr>
-<tr><td><kbd>H</kbd></td><td>heat: tint boxes by how often they change · <b>FX</b> toggles flowing arrows, ripples and lamp light</td></tr>
+<tr><td><kbd>H</kbd></td><td>heat: tint boxes by how often they change · <b>Map ▾</b> also has motion effects, export and theme</td></tr>
+<tr class="srvrow"><td><b>Review ▾</b></td><td>Claude review of the selected changes (findings by severity, with fixes and code), PRs, live view, replay, model</td></tr>
 <tr><td><kbd>0</kbd></td><td>fit whole map · <kbd>R</kbd> reset dragged positions</td></tr>
 <tr><td><kbd>right-click</kbd></td><td>Copy for Claude Code</td></tr></table></div></div>
-<div class="overlay" id="code"><div class="win"><div class="hd"><span class="f" id="cf"></span><button id="cU">Split</button><button id="cP">◀ hunk</button><button id="cN">hunk ▶</button><button id="cR" class="srv" title="Review just this file">Review file</button><button id="cFull" class="srv" title="Show the whole file (from git)">Full file</button><button id="cCopy" class="srv" title="Copy the review as markdown">Copy review</button><button id="cE">Editor</button><button id="cX">Close</button></div><div class="tabs" id="ctabs"></div><div class="bd" id="cb"></div></div></div>
+<div class="overlay" id="code"><div class="win"><div class="hd"><span class="f" id="cf"></span><button id="cU">Split</button><button id="cP">◀ hunk</button><button id="cN">hunk ▶</button><button id="cR" class="srv" title="Review just this file">Review file</button><div class="dd srv" id="ddCode"><button class="ddb" aria-haspopup="menu" aria-expanded="false">More <span class="car">▾</span></button><div class="ddm" role="menu"><button class="ddi" id="cFull" role="menuitemcheckbox" title="Show the whole file (from git)">Whole file</button><button class="ddi" id="cCopy" role="menuitem" title="Copy the review as markdown">Copy review</button></div></div><button id="cE">Editor</button><button id="cX">Close</button></div><div class="tabs" id="ctabs"></div><div class="bd" id="cb"></div></div></div>
 <div id="diag" class="panel side"></div>
 <div id="focusbar" class="panel"></div>
 <div id="ask" class="panel side"></div>
@@ -810,7 +855,7 @@ function expandHunks(hunks, text) { // fill unchanged lines between hunks from t
 function commentRows(opt, side, line, cols) {
   if (!REVIEW || !opt.path || line == null) return "";
   return REVIEW.comments.map((c, i) => [c, i]).filter(([c]) => c.path === opt.path && c.side === side && c.line === line && (!c.change || c.change === opt.key || !ENTRY.has(c.change)))
-    .map(([c, i]) => `<tr class="cmt" data-cid="${i}"><td colspan="${cols}"><span class="kd ${esc(c.kind)}">${esc(c.kind)}</span><b>${esc(c.title)}</b><div>${esc(c.body)}</div></td></tr>`).join("");
+    .map(([c, i]) => `<tr class="cmt" data-cid="${i}"><td colspan="${cols}"><details${sevRank(c) <= 1 || opt.focusI === i ? " open" : ""}><summary class="rch"><span class="kd ${esc(c.kind)}">${esc(c.kind)}</span>${sevBadge(c)}<b>${esc(c.title)}</b>${c.endLine ? `<span class="tag">lines ${c.line}–${c.endLine}</span>` : ""}</summary>${commentDetail(c, i)}</details></td></tr>`).join("");
 }
 function renderPatch(patch, lang, opt = {}) {
   let hunks = parsePatch(patch);
@@ -863,7 +908,7 @@ async function paintCode() {
   if (!cv) return;
   $("#cU").textContent = unified ? "Unified" : "Split";
   $("#ctabs").innerHTML = cv.tabs.length > 1 ? cv.tabs.map((h) => { const c = ENTRY.get(h); return `<button data-h="${esc(h)}" class="${h === cv.cur ? "on" : ""}">${esc(c.short || "turn")} ${esc((c.subject || "").slice(0, 40))}</button>`; }).join("") : "";
-  $("#cFull").textContent = cv.full ? "Hunks only" : "Full file";
+  $("#cFull").classList.toggle("on", !!cv.full);
   const diffs = await loadDiffs();
   const patch = PRDIFFS[cv.cur]?.[cv.n.path] ?? diffs?.[cv.cur]?.[cv.n.path];
   let full = null;
@@ -872,7 +917,7 @@ async function paintCode() {
     if (h && !/^0+$/.test(h)) { try { const r = await fetch(`/blob?h=${h}`); full = r.ok ? await r.text() : null; if (!r.ok) toast(`Whole file unavailable (${r.status})`); } catch { toast("Whole file unavailable"); } }
     else toast("No newer version of this file to show");
   }
-  $("#cb").innerHTML = patch == null ? `<div class="note">The diff for this change isn't available. Keep <code>diffs.js</code> next to codemap.html (a build without <code>--no-diffs</code> writes it).</div>` : renderPatch(patch, cv.n.lang, { full, path: cv.n.path, key: cv.cur });
+  $("#cb").innerHTML = patch == null ? `<div class="note">The diff for this change isn't available. Keep <code>diffs.js</code> next to codemap.html (a build without <code>--no-diffs</code> writes it).</div>` : renderPatch(patch, cv.n.lang, { full, path: cv.n.path, key: cv.cur, focusI: cv.focus });
   $("#cb").scrollTop = 0;
   const f = cv.focus != null && $(`#cb tr.cmt[data-cid="${cv.focus}"]`);
   if (f) { f.scrollIntoView({ block: "center" }); cv.focus = null; }
@@ -912,7 +957,7 @@ function buildSteps() {
     }
   }
   if (rest.length) steps.push({ type: "other", title: "Other changes", text: `${rest.length} more group${rest.length > 1 ? "s" : ""} with ${rest.reduce((s, g) => s + g.files.length, 0)} changed files: ${rest.slice(0, 6).map((g) => g.n.name).join(", ")}${rest.length > 6 ? ", …" : ""}.` });
-  steps.push({ type: "review", title: "Review", text: HAS_SERVER ? "Ask Claude to review these changes. It reads the repo's own guidance and nearby code, and replies with a suggested verdict and comments anchored to lines. Nothing is posted anywhere." : "A Claude-written review needs the optional local server (serve.mjs), which isn't part of this build. Copy a box's context with right-click → Copy for Claude Code." });
+  steps.push({ type: "review", title: "Review", text: HAS_SERVER ? "Ask Claude to review these changes. It reads the repo's own guidance, the callers and tests around each change, and replies with a verdict, findings ranked by severity (each with the problem, why it matters, how to fix it and replacement code where it fits), risks and tests to add. Nothing is posted anywhere." : "A Claude-written review needs the optional local server (serve.mjs), which isn't part of this build. Copy a box's context with right-click → Copy for Claude Code." });
   return steps;
 }
 async function startWalk() {
@@ -967,11 +1012,18 @@ $("#bHelp").onclick = () => $("#help").classList.add("on");
 document.querySelectorAll(".overlay").forEach((o) => o.addEventListener("pointerdown", (e) => { if (e.target === o && o.id !== "code") o.classList.remove("on"); }));
 
 // ---------------------------------------------------------------- server features (only active when served by serve.mjs)
-const MODELS = [["", "model: default"], ["opus", "opus"], ["sonnet", "sonnet"], ["haiku", "haiku"]];
+const MODELS = [["", "Default"], ["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"]];
+let MODEL = store.get("rmodel", "");
+if (!MODELS.some(([v]) => v === MODEL)) MODEL = "";
 const rsel = $("#rmodel");
-rsel.innerHTML = MODELS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
-rsel.value = store.get("rmodel", "");
-const modelVal = () => rsel.value;
+const paintModels = () => { rsel.innerHTML = MODELS.map(([v, l]) => `<button class="ddi${v === MODEL ? " on" : ""}" role="menuitemradio" aria-checked="${v === MODEL}" data-v="${v}">${l}</button>`).join(""); };
+paintModels();
+const modelVal = () => MODEL;
+rsel.onclick = (e) => { // changing the model re-runs the review
+  const b = e.target.closest(".ddi"); if (!b || b.dataset.v === MODEL) return;
+  MODEL = b.dataset.v; store.set("rmodel", MODEL); paintModels(); toast(`Model: ${b.textContent}`);
+  if (REVIEW?.last) runReview(REVIEW.last);
+};
 const panels = { ask: () => {}, prs: () => openPrs(), live: () => openLive(), replay: () => {} };
 function closePanel(id) { $("#" + id).style.display = "none"; if (id === "live") stopLive(); if (id === "ask") askCtl?.abort(); }
 function togglePanel(id) {
@@ -996,32 +1048,107 @@ async function runReview(opt = {}) {
       else if (ev.t === "error") { revStatus(ev.message); return; }
       else if (ev.t === "review") {
         const r = ev.review;
-        if (opt.file && REVIEW) REVIEW = { ...REVIEW, comments: [...REVIEW.comments.filter((c) => c.path !== opt.file), ...r.comments], elsewhere: [...REVIEW.elsewhere, ...r.elsewhere] }; // file review replaces only that file's comments
+        if (opt.file && REVIEW) REVIEW = { ...REVIEW, comments: [...REVIEW.comments.filter((c) => c.path !== opt.file), ...r.comments].sort((a, b) => sevRank(a) - sevRank(b)), elsewhere: [...REVIEW.elsewhere, ...r.elsewhere], tests: [...(REVIEW.tests || []), ...(r.tests || [])].slice(0, 10) }; // file review replaces only that file's comments
         else REVIEW = r;
-        REVIEW.last = opt;
+        REVIEW.last = opt; revFilter = "all";
+        await loadDiffs();
         revStatus("");
         renderReviewBox(); if (cv) paintCode();
       }
     }
   } catch (e) { if (e.name !== "AbortError") revStatus(e.message); }
 }
+async function reviewNow() { // from the Review menu: jump to the walkthrough's review step and run it
+  if (!W) await startWalk();
+  if (!W) return;
+  await gotoStep(W.steps.length - 1);
+  runReview();
+}
 function prKey() { const ks = [...selCommits]; return ks.length === 1 && ks[0].startsWith("pr:") ? ks[0] : null; }
+const RSEV = ["critical", "high", "medium", "low"];
+const sevRank = (c) => { const i = RSEV.indexOf(c.severity); return i < 0 ? 2 : i; };
+const sevClass = (c) => ["sev4", "sev3", "sev2", "sev1"][sevRank(c)];
+const sevBadge = (c) => (c.severity ? `<span class="sevb ${esc(c.severity)}">${esc(c.severity)}</span>` : "");
+function origLines(c) { // the lines a suggestion would replace, read from the change's own patch
+  const patch = PRDIFFS[c.change]?.[c.path] ?? window.__CODEMAP_DIFFS?.[c.change]?.[c.path];
+  if (!patch) return null;
+  const a = c.line, b = c.endLine || c.line, out = [];
+  for (const h of parsePatch(patch)) for (const r of h.rows) {
+    const k = c.side === "old" ? (r.t !== "+" ? r.o : null) : (r.t !== "-" ? r.n : null);
+    if (k != null && k >= a && k <= b) out.push(r.s);
+  }
+  return out.length ? out : null;
+}
+function suggBlock(c) {
+  if (!c.suggestion) return "";
+  const o = origLines(c) || [];
+  return `<h5>Suggested code${c.side === "old" ? "" : ` (replaces line${c.endLine ? `s ${c.line}–${c.endLine}` : ` ${c.line}`})`}</h5><div class="sugg">${o.map((l) => `<div class="o">- ${esc(l)}</div>`).join("")}${c.suggestion.split("\n").map((l) => `<div class="n">+ ${esc(l)}</div>`).join("")}</div>`;
+}
+function commentDetail(c, i, { jump = false } = {}) {
+  const sec = (h, t) => (t ? `<h5>${h}</h5><p>${esc(t)}</p>` : "");
+  const meta = [c.category && `<span class="tag">${esc(c.category)}</span>`, c.confidence && `<span class="tag">confidence: ${esc(c.confidence)}</span>`].filter(Boolean).join(" ");
+  return `<div class="rcb">${sec("Problem", c.problem || c.body)}${sec("Why it matters", c.impact)}${sec("How to fix", c.fix)}${suggBlock(c)}${sec("Alternatives", c.alternatives)}` +
+    `<div class="acts">${jump ? `<button data-act="show" data-i="${i}">Show in diff</button>` : ""}${c.suggestion ? `<button data-act="code" data-i="${i}">Copy code</button>` : ""}<button data-act="md" data-i="${i}">Copy as markdown</button>${meta ? `<span style="margin-left:auto;display:flex;gap:4px;align-items:center">${meta}</span>` : ""}</div></div>`;
+}
+let revFilter = "all";
 function renderReviewBox() {
   const el = $("#wRev"); if (!el) return;
   const files = [...hits].map(([id, h]) => ({ id, n: N.get(id), ...h })).filter((f) => f.n).sort((a, b) => b.add + b.del - (a.add + a.del));
-  const fl = `<div style="color:var(--muted);margin-bottom:4px">Changed files (click to compare, then "Review file" for just that file)</div>` + files.map((f) => `<div class="cmtitem" data-f="${esc(f.id)}">${esc(f.n.path)} <span class="t-add">+${f.add}</span> <span class="t-del">−${f.del}</span></div>`).join("");
-  if (!REVIEW) el.innerHTML = fl;
-  else el.innerHTML = `<div><span class="verdict">${esc(REVIEW.verdict.replace("_", " "))}</span> <button id="rvCopy">Copy review</button>${prKey() ? ` <button id="rvPost" title="Posts this review to the pull request on GitHub (comment only)">Post to GitHub…</button>` : ""}</div><p>${esc(REVIEW.summary)}</p>` +
-    REVIEW.comments.map((c, i) => `<div class="cmtitem" data-i="${i}"><span class="kd" style="font:700 10px var(--mono);text-transform:uppercase;margin-right:6px">${esc(c.kind)}</span><b>${esc(c.title)}</b> <span class="t-mut" style="color:var(--muted)">${esc(c.path)}:${c.line}</span></div>`).join("") +
-    (REVIEW.elsewhere.length ? `<p style="margin-top:8px;color:var(--muted)">Look elsewhere:</p>` + REVIEW.elsewhere.map((e, i) => `<div class="cmtitem" data-e="${i}">${esc(e.path)}:${e.line} — ${esc(e.note)}</div>`).join("") : "") + `<div style="margin-top:10px">${fl}</div>`;
+  const fileList = files.map((f) => `<div class="cmtitem" data-f="${esc(f.id)}">${esc(f.n.path)} <span class="t-add">+${f.add}</span> <span class="t-del">−${f.del}</span></div>`).join("");
+  const wt = $("#wT"); if (wt) wt.style.display = REVIEW ? "none" : "";
+  const wr = $("#wR"); if (wr) wr.textContent = REVIEW ? "Re-run review" : "Run review";
+  if (!REVIEW) { el.innerHTML = `<div style="color:var(--muted);margin-bottom:4px">Changed files (click to compare, then "Review file" for just that file)</div>${fileList}`; return; }
+  const R = REVIEW, cs = R.comments.map((c, i) => [c, i]);
+  const count = (f) => cs.filter(([c]) => f(c)).length;
+  const FILTERS = [["all", "All", () => true], ["must", "Critical & high", (c) => sevRank(c) <= 1], ["medium", "Medium", (c) => c.severity === "medium"], ["low", "Low & nits", (c) => sevRank(c) >= 3]];
+  const fx = FILTERS.find((f) => f[0] === revFilter) || FILTERS[0];
+  const shown = cs.filter(([c]) => fx[2](c));
+  const list = (title, items, open = false) => (items.length ? `<details class="rs"${open ? " open" : ""}><summary>${title} <span class="t-mut" style="color:var(--muted)">${items.length}</span></summary><ul>${items.join("")}</ul></details>` : "");
+  el.innerHTML =
+    `<div class="rvhead"><span class="verdict ${esc(R.verdict)}">${esc(R.verdict.replace("_", " "))}</span><span class="sp"></span><button id="rvCopy">Copy review</button>${prKey() ? `<button id="rvPost" title="Posts this review to the pull request on GitHub (comment only)">Post to GitHub…</button>` : ""}</div>` +
+    (R.verdictReason ? `<p class="rvwhy">${esc(R.verdictReason)}</p>` : "") + `<p>${esc(R.summary)}</p>` +
+    (cs.length ? `<div class="rvf">${FILTERS.map(([k, l, f]) => `<button data-flt="${k}" class="${k === fx[0] ? "on" : ""}">${l} ${count(f)}</button>`).join("")}<span class="sp"></span><button data-flt="expand" title="Expand or collapse every finding">⇕</button></div>` : `<p style="color:var(--muted)">No line comments.</p>`) +
+    shown.map(([c, i]) => `<details class="rc ${sevClass(c)}" data-i="${i}"${shown.length <= 2 || sevRank(c) === 0 ? " open" : ""}><summary>${sevBadge(c)}<span class="tag">${esc(c.kind)}</span><span class="ttl">${esc(c.title)}</span><span class="loc" title="${esc(c.path)}:${c.line}">&lrm;${esc(c.path)}:${c.line}${c.endLine ? "–" + c.endLine : ""}&lrm;</span></summary>${commentDetail(c, i, { jump: true })}</details>`).join("") +
+    list("Risks", (R.risks || []).map((r) => `<li><span class="risk ${esc(r.level)}">${esc(r.level)}</span>${esc(r.text)}</li>`), (R.risks || []).some((r) => r.level === "high")) +
+    list("Tests to add", (R.tests || []).map((t) => `<li>${esc(t)}</li>`)) +
+    list("Strengths", (R.strengths || []).map((t) => `<li>${esc(t)}</li>`)) +
+    (R.elsewhere.length ? `<details class="rs"><summary>Look elsewhere <span class="t-mut" style="color:var(--muted)">${R.elsewhere.length}</span></summary>${R.elsewhere.map((e, i) => `<div class="cmtitem" data-e="${i}">${esc(e.path)}:${e.line} — ${esc(e.note)}</div>`).join("")}</details>` : "") +
+    `<details class="rs"><summary>Changed files <span class="t-mut" style="color:var(--muted)">${files.length}</span></summary>${fileList}</details>`;
   const rc = $("#rvCopy"); if (rc) rc.onclick = copyReview;
   const rp = $("#rvPost"); if (rp) rp.onclick = postReviewToGitHub;
   el.onclick = (e) => {
+    const fb = e.target.closest("[data-flt]");
+    if (fb) {
+      if (fb.dataset.flt === "expand") { const ds = [...el.querySelectorAll("details.rc")]; const open = !ds.every((d) => d.open); ds.forEach((d) => (d.open = open)); }
+      else { revFilter = fb.dataset.flt; renderReviewBox(); }
+      return;
+    }
+    if (commentAction(e)) return;
     const c = e.target.closest(".cmtitem"); if (!c) return;
     if (c.dataset.f) { openCode(c.dataset.f); return; }
-    if (c.dataset.i != null) { const cm = REVIEW.comments[+c.dataset.i]; const id = "f:" + cm.path; if (N.has(id)) openCode(id, ENTRY.has(cm.change) ? cm.change : undefined, +c.dataset.i); }
-    else { const x = REVIEW.elsewhere[+c.dataset.e]; const id = "f:" + x.path; if (N.has(id)) { jumpTo(id); toast(x.note); } }
+    const x = REVIEW.elsewhere[+c.dataset.e]; const id = "f:" + x.path; if (N.has(id)) { jumpTo(id); toast(x.note); }
   };
+}
+function showComment(i) { const cm = REVIEW.comments[i]; const id = "f:" + cm.path; if (N.has(id)) openCode(id, ENTRY.has(cm.change) ? cm.change : undefined, i); else toast(`${cm.path} is not on the map`); }
+function commentAction(e) { // buttons inside a finding, in the review box or inline in the diff
+  const b = e.target.closest("button[data-act]"); if (!b || !REVIEW) return false;
+  const c = REVIEW.comments[+b.dataset.i]; if (!c) return true;
+  if (b.dataset.act === "show") showComment(+b.dataset.i);
+  else if (b.dataset.act === "code") { copyText(c.suggestion); toast("Suggested code copied"); }
+  else if (b.dataset.act === "md") { copyText(`\`${c.path}:${c.line}${c.endLine ? "-" + c.endLine : ""}\`\n\n` + commentMd(c)); toast("Finding copied as markdown"); }
+  return true;
+}
+$("#cb").addEventListener("click", (e) => { commentAction(e); });
+function commentMd(c) {
+  const tag = [c.severity, c.category].filter(Boolean).join(" · ");
+  const out = [`**${c.kind}${tag ? ` (${tag})` : ""}: ${c.title}**`, ""];
+  if (c.problem || c.body) out.push(c.problem || c.body, "");
+  if (c.impact) out.push(`**Impact:** ${c.impact}`, "");
+  if (c.fix) out.push(`**Fix:** ${c.fix}`, "");
+  if (c.suggestion) out.push("```" + (c.side === "old" ? "" : "suggestion") + "\n" + c.suggestion + "\n```", "");
+  if (c.alternatives) out.push(`**Alternatives:** ${c.alternatives}`, "");
+  if (c.confidence) out.push(`_Confidence: ${c.confidence}_`);
+  return out.join("\n").trim();
 }
 async function postReviewToGitHub() { // the only action that writes to GitHub: explicit click + confirm, COMMENT only
   const key = prKey(); if (!key || !REVIEW) return;
@@ -1029,7 +1156,7 @@ async function postReviewToGitHub() { // the only action that writes to GitHub: 
   if (!confirm(`Post this review to GitHub?\n\n${e.short} ${e.subject}\n${n} comment${n === 1 ? "" : "s"} plus the summary, posted as a COMMENT review under your GitHub account (not an approval or a request for changes).\n\nThis is public to everyone who can see the pull request.`)) return;
   const b = $("#rvPost"); if (b) { b.disabled = true; b.textContent = "Posting…"; }
   try {
-    const res = await api("/prs/post-review", { method: "POST", body: { key, confirm: true, review: { verdict: REVIEW.verdict, summary: REVIEW.summary, comments: REVIEW.comments } } });
+    const res = await api("/prs/post-review", { method: "POST", body: { key, confirm: true, review: { verdict: REVIEW.verdict, verdictReason: REVIEW.verdictReason, summary: REVIEW.summary, risks: REVIEW.risks, tests: REVIEW.tests, strengths: REVIEW.strengths, comments: REVIEW.comments } } });
     const j = await res.json(); if (!res.ok) throw new Error(j.error || res.status);
     toast(j.folded ? `Posted. ${j.folded} comment(s) couldn't anchor to a diff line and went in the review text.` : "Posted to GitHub"); if (j.url) window.open(j.url, "_blank", "noopener");
   } catch (err) { toast("Not posted: " + err.message); }
@@ -1037,10 +1164,16 @@ async function postReviewToGitHub() { // the only action that writes to GitHub: 
 }
 function copyReview() { // markdown for the user to post themselves. Codemap never posts a review.
   if (!REVIEW) return;
-  const md = [`## Review: ${REVIEW.verdict.replace("_", " ")}`, "", REVIEW.summary, "", ...REVIEW.comments.map((c) => `- **${c.kind}** \`${c.path}:${c.line}\` — ${c.title}\n  ${c.body.replace(/\n/g, "\n  ")}`)].join("\n");
-  copyText(md); toast("Review copied as markdown");
+  const R = REVIEW, md = [`## Review: ${R.verdict.replace("_", " ")}`, ""];
+  if (R.verdictReason) md.push(`_${R.verdictReason}_`, "");
+  md.push(R.summary, "");
+  if (R.risks?.length) md.push("### Risks", ...R.risks.map((x) => `- **${x.level}**: ${x.text}`), "");
+  if (R.comments.length) md.push("### Findings", "", ...R.comments.map((c) => `#### \`${c.path}:${c.line}${c.endLine ? "-" + c.endLine : ""}\`\n\n${commentMd(c)}\n`));
+  if (R.tests?.length) md.push("### Tests to add", ...R.tests.map((t) => `- [ ] ${t}`), "");
+  if (R.strengths?.length) md.push("### Strengths", ...R.strengths.map((t) => `- ${t}`), "");
+  if (R.elsewhere.length) md.push("### Look elsewhere", ...R.elsewhere.map((e) => `- \`${e.path}:${e.line}\`: ${e.note}`));
+  copyText(md.join("\n").trim()); toast("Review copied as markdown");
 }
-rsel.onchange = () => { store.set("rmodel", rsel.value); if (REVIEW?.last) runReview(REVIEW.last); }; // changing the model re-runs the review
 $("#cR").onclick = () => { if (cv) runReview({ file: cv.n.path }); };
 $("#cCopy").onclick = copyReview;
 $("#cFull").onclick = () => { if (cv) { cv.full = !cv.full; paintCode(); } };
@@ -1175,6 +1308,7 @@ panels.replay = () => {};
 function initServerUi() {
   if (!HAS_SERVER) return;
   $("#bPRs").onclick = () => togglePanel("prs");
+  $("#bRevNow").onclick = reviewNow;
   $("#bLive").onclick = () => togglePanel("live");
   if (PREVIEW?.enabled) $("#bReplay").onclick = openReplay; else $("#bReplay").remove();
 }
@@ -1308,11 +1442,8 @@ function doExport(kind) {
   img.onerror = () => toast("PNG export failed. Try SVG");
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
-$("#bExport").onclick = (e) => {
-  const m = $("#menu"); m.innerHTML = "";
-  [["Download PNG (2×)", () => doExport("png")], ["Download SVG", () => doExport("svg")]].forEach(([t, f]) => { const d = document.createElement("div"); d.textContent = t; d.onclick = () => { closeMenu(); f(); }; m.appendChild(d); });
-  const b = e.currentTarget.getBoundingClientRect(); m.style.left = Math.min(b.left, innerWidth - 220) + "px"; m.style.top = b.bottom + 4 + "px"; m.style.display = "block"; e.stopPropagation();
-};
+$("#bExpPng").onclick = () => doExport("png");
+$("#bExpSvg").onclick = () => doExport("svg");
 $("#bDiag").onclick = () => togglePanel("diag");
 
 // ---------------------------------------------------------------- effects: heat, ripples, lamp
@@ -1345,14 +1476,34 @@ applyFx();
 // ---------------------------------------------------------------- themes + keys
 const THEMES = ["auto", "light", "dark", "pastel", "blueprint", "neon"];
 const themeSel = $("#theme");
-themeSel.innerHTML = THEMES.map((t) => `<option>${t}</option>`).join("");
-function setTheme(t) { document.documentElement.dataset.theme = t; themeSel.value = t; store.set("theme", t); }
-themeSel.onchange = () => setTheme(themeSel.value);
+function setTheme(t) {
+  if (!THEMES.includes(t)) t = "auto";
+  document.documentElement.dataset.theme = t; store.set("theme", t);
+  themeSel.innerHTML = THEMES.map((x) => `<button class="ddi${x === t ? " on" : ""}" role="menuitemradio" aria-checked="${x === t}" data-v="${x}">${x[0].toUpperCase() + x.slice(1)}</button>`).join("");
+}
+themeSel.onclick = (e) => { const b = e.target.closest(".ddi"); if (b) setTheme(b.dataset.v); };
 setTheme(store.get("theme", D.theme || "auto"));
+
+// ---- dropdown menus (toolbar and code header)
+function closeDropdowns(except) { let any = false; document.querySelectorAll(".dd.open").forEach((d) => { if (d === except) return; d.classList.remove("open"); d.querySelector(".ddb").setAttribute("aria-expanded", "false"); any = true; }); return any; }
+document.querySelectorAll(".dd").forEach((dd) => {
+  const b = dd.querySelector(".ddb");
+  b.onclick = (e) => { e.stopPropagation(); closeDropdowns(dd); const on = dd.classList.toggle("open"); b.setAttribute("aria-expanded", String(on)); if (on) dd.querySelector(".ddi:not(:disabled)")?.focus({ preventScroll: true }); };
+  dd.querySelector(".ddm").addEventListener("click", (e) => { if (e.target.closest(".ddi")) closeDropdowns(); });
+  dd.addEventListener("keydown", (e) => { // arrow keys move through the open menu
+    if (!dd.classList.contains("open") || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    e.preventDefault(); e.stopPropagation();
+    const items = [...dd.querySelectorAll(".ddi")].filter((x) => !x.disabled && x.offsetParent);
+    const i = items.indexOf(document.activeElement);
+    items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+  });
+});
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".dd")) closeDropdowns(); });
 
 addEventListener("keydown", (e) => {
   const typing = e.target.matches?.("input,textarea,select");
-  if (e.key === "Escape") { if (clearFocus()) return; for (const id of ["ask", "prs", "live", "replay", "diag"]) if ($("#" + id).style.display === "block") { closePanel(id); return; } $("#find").classList.remove("on"); $("#help").classList.remove("on"); if (cv) closeCode(); else if (W) endWalk(); else { sel = null; render(); } closeMenu(); return; }
+  if (e.target.closest?.(".dd.open") && (e.key === "ArrowDown" || e.key === "ArrowUp")) return;
+  if (e.key === "Escape") { if (closeDropdowns()) return; if (clearFocus()) return; for (const id of ["ask", "prs", "live", "replay", "diag"]) if ($("#" + id).style.display === "block") { closePanel(id); return; } $("#find").classList.remove("on"); $("#help").classList.remove("on"); if (cv) closeCode(); else if (W) endWalk(); else { sel = null; render(); } closeMenu(); return; }
   if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); openFind(); return; }
   if (typing) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;

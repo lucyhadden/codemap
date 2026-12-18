@@ -196,7 +196,7 @@ export async function startServer({ model: modelArg, port = 8787, quiet = false 
         if (!title) title = String(b.title ?? commits[0] ?? "");
         if (!files.length) return json(res, 404, { error: "no diffs available for those changes" });
         files.sort((x, y) => y.patch.length - x.patch.length);
-        const max = b.file ? 6 : 10;
+        const max = b.file ? 8 : 15;
         const prompt = buildReviewPrompt({ title, body, commits, files: files.slice(0, b.file ? 4 : 30), maxComments: max, fileOnly: !!b.file });
         const send = ndjson(res);
         const job = runAsk({ cwd: root, prompt, model: b.model, long: true, emit: (e) => {
@@ -226,8 +226,20 @@ export async function startServer({ model: modelArg, port = 8787, quiet = false 
         if (b.confirm !== true) return json(res, 400, { error: "confirm required" });
         const rv = b.review;
         if (!rv || typeof rv.summary !== "string" || !Array.isArray(rv.comments) || rv.comments.length > 40) return json(res, 400, { error: "bad review" });
-        const comments = rv.comments.map((c) => ({ path: String(c.path), line: Number(c.line), side: c.side === "old" ? "old" : "new", kind: String(c.kind).slice(0, 20), title: String(c.title).slice(0, 200), body: String(c.body).slice(0, 4000) }));
-        try { return json(res, 200, postReview({ root, row: hit.row, review: { verdict: String(rv.verdict), summary: rv.summary.slice(0, 4000), comments, diffPaths: hit.diffs } })); }
+        const s = (v, n) => (v == null ? "" : String(v).slice(0, n));
+        const comments = rv.comments.map((c) => ({
+          path: String(c.path), line: Number(c.line), ...(Number.isInteger(c.endLine) && c.endLine > c.line ? { endLine: c.endLine } : {}), side: c.side === "old" ? "old" : "new",
+          kind: s(c.kind, 20), severity: s(c.severity, 20), category: s(c.category, 30), confidence: s(c.confidence, 10), title: s(c.title, 200),
+          body: s(c.body, 4000), problem: s(c.problem, 4000), impact: s(c.impact, 2000), fix: s(c.fix, 4000), suggestion: s(c.suggestion, 6000), alternatives: s(c.alternatives, 2000),
+        }));
+        const list = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+        const review = {
+          verdict: String(rv.verdict), verdictReason: s(rv.verdictReason, 400), summary: rv.summary.slice(0, 4000),
+          risks: list(rv.risks, 5).map((r) => ({ level: s(r?.level, 10), text: s(r?.text, 600) })).filter((r) => r.text),
+          tests: list(rv.tests, 6).map((t) => s(t, 600)), strengths: list(rv.strengths, 3).map((t) => s(t, 400)),
+          comments, diffPaths: hit.diffs,
+        };
+        try { return json(res, 200, postReview({ root, row: hit.row, review })); }
         catch (e) { return json(res, 502, { error: e.message }); }
       }
       if (post && p.startsWith("/stack")) {

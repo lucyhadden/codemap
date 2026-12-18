@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { build } from "../build.mjs";
 import { startServer } from "../serve.mjs";
 import { changeBetween, parseNameStatus, parseNumstat } from "../lib/prs.mjs";
-import { numberPatch, parseReview, buildReviewPrompt } from "../lib/review.mjs";
+import { numberPatch, parseReview, buildReviewPrompt, commentMarkdown } from "../lib/review.mjs";
 import { runAsk } from "../lib/ask.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -182,6 +182,34 @@ test("review parsing clamps and sanitises", () => {
   assert.match(numberPatch("index a..b\n@@ -3,2 +3,2 @@\n ctx\n-old\n+new"), /old\s+4 - old[\s\S]*new\s+4 \+ new/);
 });
 
+test("review parsing keeps the in-depth fields, ranks by severity and fills sensible defaults", () => {
+  const r = parseReview(JSON.stringify({
+    verdict: "request_changes", verdictReason: "A crash on empty input.", summary: "s",
+    risks: ["plain string risk", { level: "high", text: "migration" }, { level: "x" }], tests: ["empty list returns []", 3], strengths: ["clear names"],
+    comments: [
+      { path: "a.ts", line: 4, kind: "nit", title: "n", body: "old-style body" },
+      { path: "a.ts", line: 10, endLine: 12, kind: "issue", severity: "critical", category: "security", confidence: "high", title: "t", problem: "p", impact: "i", fix: "f", suggestion: "```ts\nconst x = 1;\n```", alternatives: "alt" },
+      { path: "a.ts", line: 20, endLine: 5, kind: "issue", severity: "bogus", category: "nope" },
+    ],
+  }));
+  assert.equal(r.verdictReason, "A crash on empty input.");
+  assert.deepEqual(r.risks, [{ level: "medium", text: "plain string risk" }, { level: "high", text: "migration" }]);
+  assert.deepEqual(r.tests, ["empty list returns []"]);
+  assert.equal(r.comments[0].severity, "critical", "most severe first");
+  assert.equal(r.comments[0].endLine, 12);
+  assert.equal(r.comments[0].suggestion, "const x = 1;", "code fence stripped");
+  assert.equal(r.comments[1].severity, "high", "issue defaults to high");
+  assert.equal(r.comments[1].category, "");
+  assert.equal(r.comments[1].endLine, undefined, "endLine before line is dropped");
+  assert.equal(r.comments[2].problem, "old-style body", "body still accepted");
+  const md = commentMarkdown(r.comments[0]);
+  assert.match(md, /critical · security/);
+  assert.match(md, /```suggestion\nconst x = 1;\n```/);
+  assert.doesNotMatch(commentMarkdown({ ...r.comments[0], side: "old" }), /suggestion/);
+  const p = buildReviewPrompt({ files: [{ path: "a.ts", change: "c1", patch: "@@ -1,1 +1,1 @@\n-a\n+b" }] });
+  assert.match(p, /"fix"/); assert.match(p, /"suggestion"/); assert.match(p, /callers/);
+});
+
 test("replay is gated on the opt-in flag; stack launch is an honest 501", async () => {
   assert.equal((await req("POST", "/replay", { headers: O(), body: {} })).status, 403);
   assert.equal((await req("POST", "/stack/start", { headers: O(), body: {} })).status, 501);
@@ -218,7 +246,7 @@ test("post-review: needs a loaded PR + confirm, sends a COMMENT review via gh, n
   fs.writeFileSync(gh, `#!/usr/bin/env node\nimport fs from "node:fs";\nlet i="";process.stdin.on("data",d=>i+=d).on("end",()=>{fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({args:process.argv.slice(2),input:i})+"\\n");console.log(JSON.stringify({html_url:"https://example.test/pr/1#review"}));});`);
   fs.chmodSync(gh, 0o755); process.env.CODEMAP_GH_BIN = gh;
   const row = { type: "pr", repo: ".", number: 1, title: "A PR", branch: "feat-pr", base, author: "x", url: "https://example.test/pr/1" };
-  const review = { verdict: "comment", summary: "Fine overall.", comments: [{ path: "lib/utils.ts", side: "new", line: 3, kind: "nit", title: "Name", body: "Rename." }] };
+  const review = { verdict: "comment", summary: "Fine overall.", tests: ["a test"], comments: [{ path: "lib/utils.ts", side: "new", line: 3, kind: "nit", title: "Name", body: "Rename." }, { path: "lib/utils.ts", side: "new", line: 2, endLine: 3, kind: "suggestion", severity: "medium", title: "Range", problem: "p", fix: "f", suggestion: "export const pr = 2;" }] };
   assert.equal((await req("POST", "/prs/post-review", { headers: O(), body: { key: "pr:.:1", confirm: true, review } })).status, 400); // not loaded yet
   const ch = await req("POST", "/prs/change", { headers: O(), body: { row } });
   assert.equal(ch.status, 200, ch.text);
@@ -233,6 +261,9 @@ test("post-review: needs a loaded PR + confirm, sends a COMMENT review via gh, n
   assert.equal(body.comments[0].path, "lib/utils.ts");
   assert.equal(body.comments[0].side, "RIGHT");
   assert.ok(!JSON.stringify(body).includes("APPROVE"));
+  assert.equal(body.comments[1].start_line, 2); assert.equal(body.comments[1].line, 3); assert.equal(body.comments[1].start_side, "RIGHT");
+  assert.match(body.comments[1].body, /```suggestion\nexport const pr = 2;\n```/);
+  assert.match(body.body, /Tests to add[\s\S]*a test/);
   const bn = await req("POST", "/prs/post-review", { headers: O(), body: { key: "branch:.:x", confirm: true, review } });
   assert.equal(bn.status, 400);
   delete process.env.CODEMAP_GH_BIN;
