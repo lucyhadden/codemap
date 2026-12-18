@@ -3,7 +3,7 @@
 **See how a codebase fits together.** Codemap turns a repo into one interactive map: nested boxes for the areas of the code, arrows from the real imports, database tables with their keys, and a git timeline that lights up what any change touched.
 
 <p align="center"><img src="docs/media/02-history-walkthrough.gif" alt="Picking a commit, then a guided walkthrough with before/after diffs" width="860"></p>
-<p align="center"><sub>Pick a commit, press <kbd>W</kbd>, and Codemap walks you through the change. <a href="docs/media/demo.mp4">Watch the full tour, under two minutes (MP4)</a>.</sub></p>
+<p align="center"><sub>Pick a commit, press <kbd>W</kbd>, and Codemap walks you through the change. <a href="docs/media/demo.mp4">Watch the full tour, about two minutes (MP4)</a>.</sub></p>
 
 The output is **one self-contained HTML file** that opens straight from disk: no server, no network, no web fonts. It is also a [Claude Code skill](https://docs.claude.com/en/docs/claude-code/skills): Claude writes the model (the names and grouping a person would use), and the scanner supplies the facts.
 
@@ -32,6 +32,8 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 
 ## What it does
 
+The top bar stays small: **Walkthrough**, **Find**, **Map ▾** (diagnose, heat map, motion effects, PNG / SVG export, theme) and, when the [local server](#optional-live-server) is running, **Review ▾** (Claude review, pull requests, live view, replay and which Claude model to use). Every feature also has its key (`?` lists them).
+
 ### The map
 
 <p align="center"><img src="docs/media/01-overview.gif" alt="Opening boxes, reading arrows and tables, finding a file" width="860"></p>
@@ -40,8 +42,6 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 - **Arrows are real imports**, resolved for JS/TS/Svelte (tsconfig paths, workspaces, `exports` maps), Python, Go, Rust, Java/Kotlin, Apex and Salesforce LWC, and C/C++.
 - **Database tables** from Drizzle, JPA, SQL migrations and Prisma, with PK/FK markers.
 - **Find** (`/`): type a few letters and jump straight to any box, file or table. Drag a box and it stays where you put it. Six themes (**Map ▾**).
-
-The top bar keeps to **Walkthrough**, **Find**, **Review ▾** (Claude review, PRs, live view, replay and the Claude model; only when served) and **Map ▾** (diagnose, heat, motion effects, export, theme).
 - **Follow the data**: click any box and its connections light up as animated dashed arrows, flowing in the direction of the dependency (always on; it only stops if your system asks for reduced motion).
 
 | The map | Find | Click a box to follow its arrows |
@@ -53,7 +53,7 @@ The top bar keeps to **Walkthrough**, **Find**, **Review ▾** (Claude review, P
 ### History and walkthrough
 
 - A **timeline** of every commit. Click one (shift for a range, ⌘/Ctrl to add): the files it touched light up with +/− counts, and arrows added or removed by the change are drawn green or red.
-- **Walkthrough** (`W`): an overview, then each changed area, then individual files, then a review step. Step with ◀ ▶ or hit Play.
+- **Walkthrough** (`W`): an overview, then each changed area, then individual files, then a [Claude review](#claude-review) step. Step with ◀ ▶ or hit Play.
 - **Before / after, file by file**: GitHub-style split or unified diff with line numbers, syntax colour and changed-word highlighting. `J`/`K` jump between hunks.
 
 | Pick a commit | Walkthrough | File by file |
@@ -66,7 +66,7 @@ The top bar keeps to **Walkthrough**, **Find**, **Review ▾** (Claude review, P
 
 - **Diagnose** (`D`) reads the import arrows and lists dependency cycles, groups that depend on each other, and hotspots (many dependents, changed often). Click a finding to see the files involved. Groups show a ⚠ count. "Copy fix tasks" gives Claude Code a ready list.
 - **Reach**: select a box and trace everything it depends on, or everything that depends on it, however indirectly.
-- **Export** the current view as a PNG (2×) or SVG (**Map ▾**).
+- **Export** the current view as a PNG (2×) or SVG from **Map ▾**.
 
 | Diagnosis | Reach |
 |---|---|
@@ -76,7 +76,7 @@ The top bar keeps to **Walkthrough**, **Find**, **Review ▾** (Claude review, P
 
 <p align="center"><img src="docs/media/04-heat-fx.gif" alt="Heat map and flowing arrows" width="860"></p>
 
-- **Heat** (`H`) tints boxes by how often they changed, so the busy parts of a codebase glow.
+- **Heat map** (`H`, or **Map ▾**) tints boxes by how often they changed, so the busy parts of a codebase glow.
 - **Motion effects**: selecting a box sends a ripple out from it and a soft lamp follows the pointer (toggle in **Map ▾**; off for `prefers-reduced-motion`). The flowing dashed arrows on a selected box are always on.
 
 ![Heat](docs/media/heat.png)
@@ -91,10 +91,26 @@ The same page, plus the features that need a live connection:
 
 - **Ask Claude** about any box (right-click), and a **narrated walkthrough** where Claude explains each step.
 - **PRs panel** (`P`, needs the [`gh` CLI](https://cli.github.com)): every open PR in the repos on the map, and your own branch when it is ahead or has uncommitted changes. "Load & walk through" opens one as the change.
-- **Claude review** (**Review ▾ → Review selected changes**, or the last walkthrough step): Claude reads the repo's own guidance, the callers and tests around each change, and similar code, then replies with a verdict and why, a summary, and findings ranked critical / high / medium / low. Each finding explains the problem with a concrete failing case, why it matters, how to fix it, replacement code shown as a before/after (one click to copy), alternatives and a confidence. Risks, tests to add and strengths sit in collapsible sections, and you can filter findings by severity. Findings also appear under their lines in the diff. "Review file" reviews just the file you are looking at. Copy it as markdown, or "Post to GitHub…" (asks you to confirm, posts a COMMENT review only; replacement code goes up as GitHub suggestions you can apply).
+- **Claude review** of any commit, range or PR: see [below](#claude-review).
 - **Live view** (`L`): your running dev server in a frame, with files pulsing on the map as they change.
 
 The server binds to 127.0.0.1, needs a per-start token, and runs `claude -p` with read-only tools. It needs the [`claude` CLI](https://docs.claude.com/en/docs/claude-code) for ask, narration and review. PR heads are fetched only into `refs/codemap/pr/*`; your branches, working tree and stash are never touched.
+
+### Claude review
+
+<p align="center"><img src="docs/media/06-review.gif" alt="Running a Claude review: findings ranked by severity, each with the problem, impact, fix and replacement code" width="860"></p>
+
+Pick a change on the timeline (or load a PR), then **Review ▾ → Review selected changes**, or go to the last step of the walkthrough. Claude reads the repo's own guidance (AGENTS.md, CLAUDE.md, CONTRIBUTING), then the callers, callees and tests around each change and similar code elsewhere. It replies with:
+
+- a **verdict** with the reason for it, and a summary that names the biggest risk;
+- **findings ranked critical / high / medium / low**, each with the problem (and a concrete case where it fails), why it matters, step-by-step how to fix it, **replacement code** shown as a before / after you can copy, alternatives, a category and a confidence;
+- **risks** to the system as a whole, **tests to add** and **strengths**, in sections you can open and close.
+
+Filter the findings by severity, and open any one in the diff, where every finding also sits under the lines it is about. "Review file" in the diff view reviews just that file. **Copy review** gives you markdown. On a PR, "Post to GitHub…" asks you to confirm, then posts a COMMENT review: replacement code goes up as GitHub suggestions you can apply, ranges that GitHub can't anchor fall back to one line, and the text is kept under GitHub's size limit. The demo above replays a real review of the Shelf example's last commit; it caught the circular import that Diagnose also flags.
+
+| Findings by severity | Under the lines in the diff |
+|---|---|
+| ![review](docs/media/review.png) | ![review in the diff](docs/media/review-inline.png) |
 
 ## Keys
 
@@ -108,7 +124,7 @@ Read-only on your repo: git runs through argument arrays only, and never touches
 
 ## Status
 
-Built and tested (`npm test`, 28 tests): the scanner, resolvers, viewer, and the optional server. **Not built:** `replay.mjs` (before/after video replay), the isolated "test this out in repo" stack, and the Claude-turns hook. They have routes and UI placeholders that say so. [`DECISIONS.md`](DECISIONS.md) records every choice made where the spec was open.
+Built and tested (`npm test`, 30 tests): the scanner, resolvers, viewer, and the optional server. **Not built:** `replay.mjs` (before/after video replay), the isolated "test this out in repo" stack, and the Claude-turns hook. They have routes and UI placeholders that say so. [`DECISIONS.md`](DECISIONS.md) records every choice made where the spec was open.
 
 ## Repo layout
 
@@ -127,7 +143,7 @@ test/               fixtures + tests
 
 ## Regenerating the media
 
-The screenshots and videos in this README are recorded from the bundled Shelf example (never a real repo) by `scripts/media.mjs`. You need Chrome and [ffmpeg](https://ffmpeg.org).
+The screenshots and videos in this README are recorded from the bundled Shelf example (never a real repo) by `scripts/media.mjs`. You need Chrome (or set `CODEMAP_CHROME` to another Chromium) and [ffmpeg](https://ffmpeg.org). The review clip runs the real local server with a stand-in for `claude` that replays [`scripts/media-review.json`](scripts/media-review.json), a real Claude review saved so recording never calls the API.
 
 ```bash
 npm i --no-save playwright-core
