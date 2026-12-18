@@ -36,12 +36,15 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 
 <p align="center"><img src="docs/media/01-overview.gif" alt="Opening boxes, reading arrows and tables, finding a file" width="860"></p>
 
-- **Nested boxes** you open in place: system → containers → groups → files. **Double-click a box** to open the next level of detail (the view zooms in), and keep going all the way down to individual files. Double-click a file to see its diff, or its source if it has not changed. Double-click an open box to close it, press `[` to go up a level, or click the path on the info card.
+- **Nested boxes** you open in place: system → containers → groups → files. **Double-click a box** to open the next level of detail (the view zooms in), and keep going all the way down to individual files. Double-click a file to see its diff, or its source if it has not changed. Double-click an open box to close it (there is no separate open button), press `[` to go up a level, or click the path on the info card.
 - **Arrows are real imports**, resolved for JS/TS/Svelte (tsconfig paths, workspaces, `exports` maps), Python, Go, Rust, Java/Kotlin, Apex and Salesforce LWC, and C/C++.
 - **Database tables** from Drizzle, JPA, SQL migrations and Prisma, with PK/FK markers.
-- **Find** (`/`) any box, file or table. Drag a box and it stays where you put it. Six themes.
+- **Find** (`/`): type a few letters and jump straight to any box, file or table. Drag a box and it stays where you put it. Six themes.
+- **Follow the data**: click any box and its connections light up as animated dashed arrows, flowing in the direction of the dependency (always on; it only stops if your system asks for reduced motion).
 
-![The map](docs/media/map.png)
+| The map | Find | Click a box to follow its arrows |
+|---|---|---|
+| ![The map](docs/media/map.png) | ![Find](docs/media/find.png) | ![Reach](docs/media/reach.png) |
 
 <p align="center"><img src="docs/media/05-drill-down.gif" alt="Double-clicking down from a container to a file's source" width="860"></p>
 
@@ -72,7 +75,7 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 <p align="center"><img src="docs/media/04-heat-fx.gif" alt="Heat map and flowing arrows" width="860"></p>
 
 - **Heat** (`H`) tints boxes by how often they changed, so the busy parts of a codebase glow.
-- **FX**: selected arrows flow in the direction of the dependency, selecting a box sends a ripple out from it, and a soft lamp follows the pointer. It switches itself off for `prefers-reduced-motion`.
+- **FX**: selecting a box sends a ripple out from it and a soft lamp follows the pointer (toggle with the FX button; off for `prefers-reduced-motion`). The flowing dashed arrows on a selected box are always on.
 
 ![Heat](docs/media/heat.png)
 

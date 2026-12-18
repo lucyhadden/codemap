@@ -54,6 +54,7 @@ const nodeId = (frag) => cm((f) => [...window.__codemap.N.keys()].find((k) => k.
 // ================= stills (no captions) =================
 await fresh(); await openAll(); await wait(1200);
 await page.keyboard.press("0"); await wait(900); await shot("map");
+await page.keyboard.press("/"); await wait(300); await page.keyboard.type("mail", { delay: 90 }); await wait(700); await shot("find"); await page.keyboard.press("Escape"); await wait(300);
 await page.keyboard.press("h"); await wait(700); await shot("heat"); await page.keyboard.press("h"); await wait(400);
 let c = await chips(); await c[c.length - 3].click(); await wait(1000); await shot("history");
 await page.keyboard.press("w"); await wait(1500); await shot("walkthrough"); await page.keyboard.press("w");

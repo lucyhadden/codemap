@@ -113,7 +113,7 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 #focusbar{position:fixed;left:50%;transform:translateX(-50%);top:52px;display:none;align-items:center;gap:10px;padding:6px 12px;z-index:8;font-size:12.5px}
 .t-issue{fill:var(--del);font:700 10px var(--mono)}
 /* effects (inspired by the light / water / cloth scenes of the "HTML-in-Canvas" showcase; concepts only) */
-.fx .e.hl,.fx .e.add{stroke-dasharray:7 6;animation:flow 1s linear infinite}
+.e.hl,.e.add{stroke-dasharray:7 6;animation:flow 1s linear infinite} /* always on for selected arrows; only reduced-motion stops the movement */
 @keyframes flow{to{stroke-dashoffset:-13}}
 .fx .n .box{filter:drop-shadow(0 2px 4px rgba(0,0,0,.28))}
 .rip{fill:none;stroke:var(--accent);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:rip 1.3s cubic-bezier(.2,.6,.3,1) forwards;pointer-events:none}
@@ -125,7 +125,7 @@ tr.cmt .kd.issue{background:var(--del);color:#fff}tr.cmt .kd.suggestion{backgrou
 .heat #heatkey{display:flex}
 #heatkey{position:fixed;left:12px;bottom:calc(var(--tl,96px) + 14px);display:none;align-items:center;gap:6px;font-size:11px;color:var(--muted);z-index:5}
 #heatkey i{display:block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--box),var(--del))}
-@media (prefers-reduced-motion:reduce){.fx .e.hl,.fx .e.add{animation:none}.rip{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.e.hl,.e.add{animation:none}.rip{animation-duration:.01s}}
 #info{pointer-events:none}#info button,#info a{pointer-events:auto} /* boxes under the card stay clickable, so you can keep drilling */
 .crumbs{font-size:11px;color:var(--muted);margin-bottom:6px;line-height:1.5}.crumbs a{cursor:pointer;color:var(--accent)}.crumbs a:hover{text-decoration:underline}
 .srcmode #cU,.srcmode #cP,.srcmode #cN,.srcmode #cR,.srcmode #cFull,.srcmode #cCopy{display:none!important}
@@ -579,7 +579,6 @@ stage.addEventListener("contextmenu", (e) => {
   const n = N.get(g.dataset.id); select(n.id);
   const items = [["Copy for Claude Code", () => copyForClaude(n)]];
   if (HAS_SERVER) items.unshift(["Ask Claude about this", () => openAsk(n)]);
-  if (n.children.length) items.push([isOpen(n) ? "Close box" : "Open box", () => toggle(n)]);
   if (n.kind === "file" && D.editorUrl) items.push(["Open in editor", () => openEditor(n)]);
   const m = $("#menu"); m.innerHTML = "";
   items.forEach(([t, f]) => { const d = document.createElement("div"); d.textContent = t; d.onclick = () => { closeMenu(); f(); }; m.appendChild(d); });
@@ -609,9 +608,8 @@ function updateInfo() {
   const crumbs = trail.length ? `<div class="crumbs">${trail.map((a) => `<a data-up="${esc(a.id)}">${esc(a.name)}</a>`).join(" › ")}</div>` : "";
   el.innerHTML = `${crumbs}<div class="k">${esc(n.kind)}</div><h3>${esc(n.name)}</h3>${n.path ? `<div class="path">${esc(n.path)}</div>` : ""}${n.summary ? `<p>${esc(n.summary)}</p>` : ""}
     <div class="t-mut" style="color:var(--muted)">${nb.outs.length} out · ${nb.ins.length} in${n.children.length ? ` · ${fileCount(n)} files` : ""}${h ? ` · <span style="color:var(--add)">+${h.add}</span> <span style="color:var(--del)">−${h.del}</span>` : ""}</div>
-    <div class="row">${n.children.length ? `<button id="iT">${isOpen(n) ? "Close" : "Open"}</button>` : ""}${n.kind === "file" ? `<button id="iS" title="Read the file's source">Source</button>` : ""}${h ? `<button id="iD">Diff</button>` : ""}${HAS_SERVER ? `<button id="iA">Ask Claude</button>` : ""}<button id="iC">Copy for Claude Code</button></div>
+    <div class="row">${n.kind === "file" ? `<button id="iS" title="Read the file's source">Source</button>` : ""}${h ? `<button id="iD">Diff</button>` : ""}${HAS_SERVER ? `<button id="iA">Ask Claude</button>` : ""}<button id="iC">Copy for Claude Code</button></div>
     <div class="row"><button id="iR1" title="Everything this depends on, transitively">Reach ↓</button><button id="iR2" title="Everything that depends on this, transitively">Reach ↑</button><button id="iR3">Both</button></div>${ISSUES.get(n.id) ? `<div class="t-mut" style="color:var(--del);margin-top:4px">⚠ ${ISSUES.get(n.id)} diagnosis finding${ISSUES.get(n.id) > 1 ? "s" : ""} (press D)</div>` : ""}`;
-  const t = $("#iT"); if (t) t.onclick = () => activate(n.id);
   const sb = $("#iS"); if (sb) sb.onclick = () => openSource(n.id);
   el.querySelectorAll(".crumbs a").forEach((a) => (a.onclick = () => jumpTo(a.dataset.up, 40)));
   const d = $("#iD"); if (d) d.onclick = () => openCode(n.id);
