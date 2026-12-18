@@ -1,6 +1,8 @@
 // Regenerates the README screenshots and feature videos from the bundled Shelf example (never your own repos).
 //   npm i --no-save playwright-core     (drives your installed Chrome; ffmpeg must be on PATH)
-//   npm run media
+//   npm run media                       (CODEMAP_CHROME=/path/to/chromium to use another browser)
+// The review clip runs the real local server, with `claude` replaced by a stand-in that replays
+// scripts/media-review.json: a real Claude review of the Shelf commit 82a8c3f, saved so this script never calls the API.
 import { chromium } from "playwright-core";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -14,13 +16,14 @@ fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ff = (a) => { const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", ...a], { stdio: "inherit" }); if (r.status !== 0) throw new Error("ffmpeg failed (is it installed?)"); };
 
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browser = await chromium.launch(process.env.CODEMAP_CHROME ? { executablePath: process.env.CODEMAP_CHROME, headless: true } : { channel: "chrome", headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1200, height: 720 }, colorScheme: "dark" });
 const page = await ctx.newPage();
 const cm = (fn, ...a) => page.evaluate(fn, ...a);
 
+let at = URL_; // the clip's page: the offline file, or the local server for the review clip
 async function fresh() {
-  await page.goto(URL_); await cm(() => localStorage.clear()); await page.reload(); await wait(1400);
+  await page.goto(at); await cm(() => localStorage.clear()); await page.reload(); await wait(1400);
 }
 // on-screen caption (recording only)
 async function cap(text) {
@@ -99,7 +102,8 @@ await clip("04-heat-fx", async () => {
   await cap("Arrows flow along the dependency. A lamp follows your pointer."); await page.mouse.move(300, 300);
   await cm(async () => { const c = window.__codemap; const id = [...c.N.keys()].find((k) => k.startsWith("f:") && k.includes("route.ts")); await c.select(id); });
   for (let i = 0; i < 24; i++) { await page.mouse.move(250 + i * 28, 260 + Math.sin(i / 3) * 120); await wait(130); }
-  await cap("Export the map as a PNG or SVG from the toolbar"); await wait(2200); await cap("");
+  await page.mouse.move(1060, 20, { steps: 10 }); await page.click("#ddMap .ddb"); await cap("Map ▾ holds heat, motion effects, PNG / SVG export and six themes"); await wait(3000);
+  await page.click('#theme .ddi[data-v="blueprint"]'); await wait(1600); await page.click("#ddMap .ddb"); await wait(500); await page.click('#theme .ddi[data-v="dark"]'); await wait(900); await cap("");
 }, { open: true });
 
 // real mouse double-clicks, down to a file
@@ -116,9 +120,46 @@ await clip("05-drill-down", async () => {
   await cap("Press [ to climb back up one level"); await wait(1000); await page.keyboard.press("["); await wait(1700); await page.keyboard.press("["); await wait(1800); await cap("");
 });
 
+// ================= review (needs the local server) =================
+const { startServer } = await import(pathToFileURL(path.join(ROOT, "serve.mjs")).href);
+const fake = path.join(OUT, "_fake-claude.mjs");
+fs.writeFileSync(fake, `#!/usr/bin/env node
+import fs from "node:fs";
+let input = ""; process.stdin.on("data", (d) => (input += d));
+process.stdin.on("end", async () => {
+  const out = (o) => console.log(JSON.stringify(o));
+  if (!input.includes("Reply with JSON ONLY")) return out({ type: "result", is_error: false, result: "" }); // no narration in the recording
+  for (const f of ["lib/reminders.ts", "lib/mailer.ts", "lib/utils.ts"]) { out({ type: "assistant", message: { content: [{ type: "tool_use", name: "Read", input: { file_path: f } }] } }); await new Promise((r) => setTimeout(r, 700)); }
+  out({ type: "result", is_error: false, result: fs.readFileSync(${JSON.stringify(path.join(ROOT, "scripts", "media-review.json"))}, "utf8") });
+});
+`);
+fs.chmodSync(fake, 0o755); process.env.CODEMAP_CLAUDE_BIN = fake;
+const S = await startServer({ model: path.join(ROOT, "examples", "shelf.json"), port: 0, quiet: true });
+at = `http://127.0.0.1:${S.port}/`;
+const pickLast = async () => { const cs = await chips(); await cs[cs.length - 1].click(); await wait(900); };
+const runReview = async () => { await page.click("#ddReview .ddb"); await wait(900); await page.click("#bRevNow"); await page.waitForSelector("details.rc", { timeout: 20000 }); await wait(600); };
+await fresh(); await openAll(); await page.keyboard.press("0"); await wait(900); await pickLast(); await runReview(); await shot("review");
+await page.click("details.rc button[data-act=show]"); await page.waitForSelector("tr.cmt"); await wait(900); await shot("review-inline");
+await clip("06-review", async () => {
+  await cap("With the local server, Claude reviews any commit or pull request"); await wait(1800);
+  await pickLast(); await cap("Pick a change, then Review ▾ → Review selected changes"); await wait(1200);
+  await page.mouse.move(980, 20, { steps: 10 }); await page.click("#ddReview .ddb"); await wait(1800);
+  await page.click("#bRevNow"); await cap("It reads the repo's guidance, the callers and the tests around each change"); await page.waitForSelector("details.rc", { timeout: 20000 }); await wait(1200);
+  await cap("Findings are ranked by severity: the problem, why it matters, how to fix it"); await wait(3800);
+  await cm(() => { const r = document.getElementById("wRev"); r.scrollTo({ top: r.scrollHeight / 3, behavior: "smooth" }); }); await wait(2200);
+  await page.click("details.rc >> nth=1 >> summary"); await cap("with replacement code as a before / after you can copy"); await wait(1000);
+  await cm(() => { const d = document.querySelectorAll("#wRev details.rc")[1]; d.scrollIntoView({ block: "start", behavior: "smooth" }); }); await wait(3200);
+  await cm(() => { const r = document.getElementById("wRev"); r.scrollTo({ top: r.scrollHeight, behavior: "smooth" }); }); await cap("Risks, tests to add and strengths sit underneath"); await wait(1200);
+  await page.click("#wRev details.rs >> nth=1 >> summary"); await wait(2600);
+  await cm(() => { const r = document.getElementById("wRev"); r.scrollTo({ top: 0, behavior: "smooth" }); }); await wait(900);
+  await page.click("details.rc button[data-act=show] >> nth=0"); await cap("Every finding also sits under its lines in the diff"); await wait(3800);
+  await page.keyboard.press("Escape"); await cap("Copy it as markdown, or post it to the PR as a comment review"); await wait(2800); await cap("");
+});
+await S.close(); fs.rmSync(fake, { force: true });
+
 await ctx.close(); await browser.close();
 // one combined reel
-const clips = ["01-overview", "02-history-walkthrough", "03-diagnose-reach", "04-heat-fx", "05-drill-down"];
+const clips = ["01-overview", "02-history-walkthrough", "06-review", "03-diagnose-reach", "04-heat-fx", "05-drill-down"];
 fs.writeFileSync(path.join(OUT, "_reel.txt"), clips.map((n) => `file '${path.join(OUT, n + ".mp4")}'`).join("\n"));
 ff(["-f", "concat", "-safe", "0", "-i", path.join(OUT, "_reel.txt"), "-c", "copy", path.join(OUT, "demo.mp4")]);
 fs.rmSync(path.join(OUT, "_reel.txt"));

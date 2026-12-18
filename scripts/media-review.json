@@ -1,0 +1,122 @@
+{
+  "verdict": "request_changes",
+  "verdictReason": "Importing `remindIfOverdue` first changes the load order of a circular import between `lib/reminders.ts` and `lib/mailer.ts`, which will most likely make `/api/books` throw when the module loads, and the shared `titleCase` now visibly breaks titles with apostrophes or accented letters.",
+  "summary": "The change title-cases book titles on both the server and the client, and swaps the direct `sendReminder` call in the books API for `remindIfOverdue`. It also fixes a real client bug: `BookList` used to pass the whole `{ all, out }` object to `setBooks`, and now it correctly reads `d.all`. The reminder swap adds no real logic. `days` is hard-coded to 20, so the `> 14` check always passes. More seriously, the route now loads `lib/reminders.ts` before `lib/mailer.ts`. Those two files import each other, and `mailer.ts` calls `dueIn(1)` while it is still loading. The biggest risk: with the new order, `dueIn` is not ready when `mailer.ts` runs that line, so loading the route throws and every GET /api/books fails.",
+  "risks": [
+    {
+      "level": "high",
+      "text": "Outage: the reordered circular import (route → reminders → mailer → reminders) means `mailer.ts` runs `quietHours = dueIn(1)` while `dueIn` is still uninitialized. That throws a ReferenceError, or a TypeError if the code is compiled down to `var`, so the route fails on every request. I haven't run it; this comes from ES module evaluation order. The book list page loses its only data source."
+    },
+    {
+      "level": "medium",
+      "text": "Every GET /api/books still sends an email whenever there are more than 5 loans (and the hard-coded `days` = 20 means it always does). Each page load can trigger a Resend email, which risks spamming the team inbox and hitting rate limits or extra costs. This was already true before, but the new 'if overdue' name makes it look like it is controlled when it isn't."
+    },
+    {
+      "level": "medium",
+      "text": "What users see changes: titles now go through a regex that only knows ASCII letters, so names with apostrophes or accented letters come out wrong, e.g. \"Philosopher'S Stone\" or \"éLan\"."
+    },
+    {
+      "level": "low",
+      "text": "API contract change: GET /api/books now returns titles that have been reformatted rather than the values stored in the database. Any other user of the API (exports, search, round-trip edits) gets different text from what is stored."
+    }
+  ],
+  "tests": [
+    "Importing `app/api/books/route.ts` in a fresh module registry does not throw, and `quietHours` in `lib/mailer.ts` equals 86_400_000.",
+    "`titleCase(\"harry potter and the philosopher's stone\")` returns \"Harry Potter And The Philosopher's Stone\" (no capital S after the apostrophe).",
+    "`titleCase(\"élan vital\")` returns \"Élan Vital\", and `titleCase(\"\")` returns \"\".",
+    "GET /api/books with 6 loans in the mocked DB calls `sendReminder` once with subject \"Return Overdue Books\". With 5 loans it is not called.",
+    "`BookList` with a fetch mock that returns `{ all: [{ id: 1, title: \"dune\" }], out: [] }` renders one `<li>` with the text \"Dune\".",
+    "`BookList` with a fetch mock that returns a 500 status does not cause an unhandled promise rejection and renders an empty list."
+  ],
+  "strengths": [
+    "Fixes an existing client crash: `setBooks` used to get the `{ all, out }` object, so `books.map` threw. It now reads `d.all`.",
+    "Sends the reminder through a single helper (`remindIfOverdue`) instead of calling the mailer straight from the route handler."
+  ],
+  "comments": [
+    {
+      "path": "app/api/books/route.ts",
+      "change": "82a8c3f34224070f8c8fb985243e263b84144bbc",
+      "side": "new",
+      "line": 3,
+      "kind": "issue",
+      "severity": "critical",
+      "category": "reliability",
+      "confidence": "medium",
+      "title": "New import order breaks the reminders ↔ mailer circular import at load time",
+      "body": "`lib/reminders.ts` imports `sendReminder` from `./mailer`, and `lib/mailer.ts` imports `dueIn` from `./reminders`. `mailer.ts` also calls `dueIn(1)` at the top level (`export const quietHours = dueIn(1);`). Before this change the route imported `mailer` first. In that order `reminders` finished loading during the cycle, so `dueIn` was ready by the time `mailer`'s top-level code ran. Now the route imports `reminders` first. Its dependency `mailer` runs to completion while `reminders` is only partly loaded, so `dueIn` is still in its temporal dead zone (or is `undefined` if compiled to `var`).",
+      "problem": "`lib/reminders.ts` imports `sendReminder` from `./mailer`, and `lib/mailer.ts` imports `dueIn` from `./reminders`. `mailer.ts` also calls `dueIn(1)` at the top level (`export const quietHours = dueIn(1);`). Before this change the route imported `mailer` first. In that order `reminders` finished loading during the cycle, so `dueIn` was ready by the time `mailer`'s top-level code ran. Now the route imports `reminders` first. Its dependency `mailer` runs to completion while `reminders` is only partly loaded, so `dueIn` is still in its temporal dead zone (or is `undefined` if compiled to `var`).",
+      "impact": "Loading `app/api/books/route.ts` throws (`ReferenceError: Cannot access 'dueIn' before initialization`, or `TypeError: dueIn is not a function`). Every GET /api/books returns 500 and the home page shows no books.",
+      "fix": "1. Break the cycle: move `dueIn` into `lib/utils.ts`, or a new `lib/time.ts`, and import it from there in both `lib/mailer.ts` and `lib/reminders.ts`. 2. If you can't move it, make `quietHours` lazy (`export const quietHours = () => dueIn(1);`) so no code from the cycle runs while the modules are loading. 3. Add a test that imports the route module in a fresh module registry.",
+      "suggestion": "",
+      "alternatives": "You could reorder the imports in the route (import `@/lib/mailer` first) to get the old order back, but that is fragile and depends on import order. Breaking the cycle is the real fix."
+    },
+    {
+      "path": "app/api/books/route.ts",
+      "change": "82a8c3f34224070f8c8fb985243e263b84144bbc",
+      "side": "new",
+      "line": 8,
+      "kind": "issue",
+      "severity": "high",
+      "category": "correctness",
+      "confidence": "high",
+      "title": "titleCase breaks apostrophes and non-ASCII titles, and is applied twice",
+      "body": "`titleCase` in `lib/utils.ts` is `s.replace(/\\b\\w/g, ...)`. `\\w` and `\\b` only know ASCII letters, so the letter after an apostrophe or accented letter is treated as the start of a word: \"philosopher's stone\" becomes \"Philosopher'S Stone\", \"don't\" becomes \"Don'T\", \"élan\" becomes \"éLan\". Titles used to be shown exactly as stored, so this new mangling is something users will see. The same function also runs again in `components/BookList.tsx:10`. Running it twice gives the same result, but it duplicates the formatting and changes the API's data contract.",
+      "problem": "`titleCase` in `lib/utils.ts` is `s.replace(/\\b\\w/g, ...)`. `\\w` and `\\b` only know ASCII letters, so the letter after an apostrophe or accented letter is treated as the start of a word: \"philosopher's stone\" becomes \"Philosopher'S Stone\", \"don't\" becomes \"Don'T\", \"élan\" becomes \"éLan\". Titles used to be shown exactly as stored, so this new mangling is something users will see. The same function also runs again in `components/BookList.tsx:10`. Running it twice gives the same result, but it duplicates the formatting and changes the API's data contract.",
+      "impact": "Common book titles show up with stray capital letters, and API clients get altered titles instead of the stored ones.",
+      "fix": "1. Make `titleCase` in `lib/utils.ts` Unicode-aware and capitalize only at the start of the string or after whitespace: `s.replace(/(^|\\s)(\\p{L})/gu, (_, p, c) => p + c.toUpperCase())`. 2. Format in one place only. Return raw data from the API and leave presentation to `BookList`, which already formats.",
+      "suggestion": "  const all = await db.select().from(books);",
+      "alternatives": "You could keep formatting on the server and remove it from `BookList` instead. That makes the API return display strings, which is worse for any client that edits titles. You could also leave titles as stored and use CSS `text-transform: capitalize`, but that has the same apostrophe problem in some browsers."
+    },
+    {
+      "path": "app/api/books/route.ts",
+      "change": "82a8c3f34224070f8c8fb985243e263b84144bbc",
+      "side": "new",
+      "line": 10,
+      "kind": "issue",
+      "severity": "medium",
+      "category": "correctness",
+      "confidence": "high",
+      "title": "Hard-coded days=20 makes the 'overdue' check meaningless; the email still fires on every GET",
+      "body": "`remindIfOverdue(to, title, days)` only sends when `days > 14`. The route always passes the literal 20, so the condition is always true and nothing about any loan is actually checked. The `loans` table (`lib/schema.ts`) has no loan date or returned flag, so the route can't work out how overdue anything is. In practice this still sends one email on every GET /api/books once there are more than 5 loans.",
+      "problem": "`remindIfOverdue(to, title, days)` only sends when `days > 14`. The route always passes the literal 20, so the condition is always true and nothing about any loan is actually checked. The `loans` table (`lib/schema.ts`) has no loan date or returned flag, so the route can't work out how overdue anything is. In practice this still sends one email on every GET /api/books once there are more than 5 loans.",
+      "impact": "The name suggests reminders are now limited by how overdue loans are, but they aren't. Every page view can still send an email, which risks inbox spam and Resend rate limits or costs. Later maintainers will be misled.",
+      "fix": "1. Add a `loanedAt` timestamp column to `loans` in `lib/schema.ts`. 2. Work out the oldest open loan's age in days and pass that to `remindIfOverdue`. 3. Move sending out of the GET handler into a scheduled job, or at least remove it from the read path.",
+      "suggestion": "",
+      "alternatives": "As a stopgap, call `sendReminder` directly so the code is honest about what it does, and add a TODO about the missing due-date data."
+    },
+    {
+      "path": "components/BookList.tsx",
+      "change": "82a8c3f34224070f8c8fb985243e263b84144bbc",
+      "side": "new",
+      "line": 10,
+      "kind": "suggestion",
+      "severity": "medium",
+      "category": "error-handling",
+      "confidence": "high",
+      "title": "No handling for a non-OK response or a missing `all` field",
+      "body": "The new callback reads `d.all.map(...)` without checking `r.ok`. If the API returns a 500 (which is likely given the import-cycle issue above) or an error JSON body, `d.all` is `undefined`. `.map` then throws inside the promise chain, and with no `.catch` that becomes an unhandled rejection.",
+      "problem": "The new callback reads `d.all.map(...)` without checking `r.ok`. If the API returns a 500 (which is likely given the import-cycle issue above) or an error JSON body, `d.all` is `undefined`. `.map` then throws inside the promise chain, and with no `.catch` that becomes an unhandled rejection.",
+      "impact": "The list silently stays empty and the browser console shows an unhandled promise rejection. There is nothing to point to the real cause.",
+      "fix": "Check `r.ok` and throw a descriptive error, give the response body a type, and add a `.catch`. Ideally also keep an error state to render.",
+      "suggestion": "    fetch(\"/api/books\")\n      .then((r) => {\n        if (!r.ok) throw new Error(`GET /api/books failed: ${r.status}`);\n        return r.json();\n      })\n      .then((d: { all: { id: number; title: string }[] }) => setBooks(d.all.map((b) => ({ ...b, title: titleCase(b.title) }))))\n      .catch(console.error);",
+      "alternatives": "Use a data-fetching library such as SWR or React Query, which handles errors and loading state for you."
+    }
+  ],
+  "elsewhere": [
+    {
+      "path": "lib/mailer.ts",
+      "line": 5,
+      "note": "Top-level `dueIn(1)` call on the cycle with `lib/reminders.ts`. This is what throws under the new import order."
+    },
+    {
+      "path": "lib/reminders.ts",
+      "line": 7,
+      "note": "Applies `titleCase` to the subject, and `sendReminder` (`lib/mailer.ts:12`) applies it again. One of the two calls is redundant."
+    },
+    {
+      "path": "lib/utils.ts",
+      "line": 2,
+      "note": "The `titleCase` regex is ASCII-only. Fix it here so the API, the client and the email subjects all get the corrected behaviour."
+    }
+  ]
+}
