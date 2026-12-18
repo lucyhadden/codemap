@@ -13,7 +13,7 @@ import { walk } from "./lib/walk.mjs";
 import { createResolver } from "./lib/resolve/index.mjs";
 import { findRepos } from "./lib/git.mjs";
 import { runAsk, MODEL_RE } from "./lib/ask.mjs";
-import { buildReviewPrompt, parseReview } from "./lib/review.mjs";
+import { buildReviewPrompt, parseReview, normalizeReview } from "./lib/review.mjs";
 import { listPrs, buildChange, postReview } from "./lib/prs.mjs";
 import { runReplay } from "./replay.mjs";
 
@@ -196,7 +196,7 @@ export async function startServer({ model: modelArg, port = 8787, quiet = false 
         if (!title) title = String(b.title ?? commits[0] ?? "");
         if (!files.length) return json(res, 404, { error: "no diffs available for those changes" });
         files.sort((x, y) => y.patch.length - x.patch.length);
-        const max = b.file ? 6 : 10;
+        const max = b.file ? 8 : 15;
         const prompt = buildReviewPrompt({ title, body, commits, files: files.slice(0, b.file ? 4 : 30), maxComments: max, fileOnly: !!b.file });
         const send = ndjson(res);
         const job = runAsk({ cwd: root, prompt, model: b.model, long: true, emit: (e) => {
@@ -226,8 +226,8 @@ export async function startServer({ model: modelArg, port = 8787, quiet = false 
         if (b.confirm !== true) return json(res, 400, { error: "confirm required" });
         const rv = b.review;
         if (!rv || typeof rv.summary !== "string" || !Array.isArray(rv.comments) || rv.comments.length > 40) return json(res, 400, { error: "bad review" });
-        const comments = rv.comments.map((c) => ({ path: String(c.path), line: Number(c.line), side: c.side === "old" ? "old" : "new", kind: String(c.kind).slice(0, 20), title: String(c.title).slice(0, 200), body: String(c.body).slice(0, 4000) }));
-        try { return json(res, 200, postReview({ root, row: hit.row, review: { verdict: String(rv.verdict), summary: rv.summary.slice(0, 4000), comments, diffPaths: hit.diffs } })); }
+        const review = { ...normalizeReview(rv, { maxComments: 40 }), diffPaths: hit.diffs }; // same rules as a fresh reply: allowed values, lengths, ranges
+        try { return json(res, 200, postReview({ root, row: hit.row, review })); }
         catch (e) { return json(res, 502, { error: e.message }); }
       }
       if (post && p.startsWith("/stack")) {

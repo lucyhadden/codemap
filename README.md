@@ -39,7 +39,9 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 - **Nested boxes** you open in place: system → containers → groups → files. **Double-click a box** to open the next level of detail (the view zooms in), and keep going all the way down to individual files. Double-click a file to see its diff, or its source if it has not changed. Double-click an open box to close it (there is no separate open button), press `[` to go up a level, or click the path on the info card.
 - **Arrows are real imports**, resolved for JS/TS/Svelte (tsconfig paths, workspaces, `exports` maps), Python, Go, Rust, Java/Kotlin, Apex and Salesforce LWC, and C/C++.
 - **Database tables** from Drizzle, JPA, SQL migrations and Prisma, with PK/FK markers.
-- **Find** (`/`): type a few letters and jump straight to any box, file or table. Drag a box and it stays where you put it. Six themes.
+- **Find** (`/`): type a few letters and jump straight to any box, file or table. Drag a box and it stays where you put it. Six themes (**Map ▾**).
+
+The top bar keeps to **Walkthrough**, **Find**, **Review ▾** (Claude review, PRs, live view, replay and the Claude model; only when served) and **Map ▾** (diagnose, heat, motion effects, export, theme).
 - **Follow the data**: click any box and its connections light up as animated dashed arrows, flowing in the direction of the dependency (always on; it only stops if your system asks for reduced motion).
 
 | The map | Find | Click a box to follow its arrows |
@@ -64,7 +66,7 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 
 - **Diagnose** (`D`) reads the import arrows and lists dependency cycles, groups that depend on each other, and hotspots (many dependents, changed often). Click a finding to see the files involved. Groups show a ⚠ count. "Copy fix tasks" gives Claude Code a ready list.
 - **Reach**: select a box and trace everything it depends on, or everything that depends on it, however indirectly.
-- **Export** the current view as a PNG (2×) or SVG.
+- **Export** the current view as a PNG (2×) or SVG (**Map ▾**).
 
 | Diagnosis | Reach |
 |---|---|
@@ -75,7 +77,7 @@ For your own repo, write `.codemap/model.json` (field reference in [`references/
 <p align="center"><img src="docs/media/04-heat-fx.gif" alt="Heat map and flowing arrows" width="860"></p>
 
 - **Heat** (`H`) tints boxes by how often they changed, so the busy parts of a codebase glow.
-- **FX**: selecting a box sends a ripple out from it and a soft lamp follows the pointer (toggle with the FX button; off for `prefers-reduced-motion`). The flowing dashed arrows on a selected box are always on.
+- **Motion effects**: selecting a box sends a ripple out from it and a soft lamp follows the pointer (toggle in **Map ▾**; off for `prefers-reduced-motion`). The flowing dashed arrows on a selected box are always on.
 
 ![Heat](docs/media/heat.png)
 
@@ -89,7 +91,7 @@ The same page, plus the features that need a live connection:
 
 - **Ask Claude** about any box (right-click), and a **narrated walkthrough** where Claude explains each step.
 - **PRs panel** (`P`, needs the [`gh` CLI](https://cli.github.com)): every open PR in the repos on the map, and your own branch when it is ahead or has uncommitted changes. "Load & walk through" opens one as the change.
-- **Claude review**: the last walkthrough step. Claude reads the repo's own guidance, compares against similar code, and leaves bug / suggestion / question / nit / praise comments under the relevant lines. "Review file" reviews just the file you are looking at. Copy it as markdown, or "Post to GitHub…" (asks you to confirm, posts a COMMENT review only).
+- **Claude review** (**Review ▾ → Review selected changes**, or the last walkthrough step): Claude reads the repo's own guidance, the callers and tests around each change, and similar code, then replies with a verdict and why, a summary, and findings ranked critical / high / medium / low. Each finding explains the problem with a concrete failing case, why it matters, how to fix it, replacement code shown as a before/after (one click to copy), alternatives and a confidence. Risks, tests to add and strengths sit in collapsible sections, and you can filter findings by severity. Findings also appear under their lines in the diff. "Review file" reviews just the file you are looking at. Copy it as markdown, or "Post to GitHub…" (asks you to confirm, posts a COMMENT review only; replacement code goes up as GitHub suggestions you can apply).
 - **Live view** (`L`): your running dev server in a frame, with files pulsing on the map as they change.
 
 The server binds to 127.0.0.1, needs a per-start token, and runs `claude -p` with read-only tools. It needs the [`claude` CLI](https://docs.claude.com/en/docs/claude-code) for ask, narration and review. PR heads are fetched only into `refs/codemap/pr/*`; your branches, working tree and stash are never touched.
