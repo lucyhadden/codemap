@@ -1145,7 +1145,7 @@ function commentMd(c) {
   if (c.problem || c.body) out.push(c.problem || c.body, "");
   if (c.impact) out.push(`**Impact:** ${c.impact}`, "");
   if (c.fix) out.push(`**Fix:** ${c.fix}`, "");
-  if (c.suggestion) out.push("```" + (c.side === "old" ? "" : "suggestion") + "\n" + c.suggestion + "\n```", "");
+  if (c.suggestion) { const f = "`".repeat(Math.max(3, ...[...c.suggestion.matchAll(/`{3,}/g)].map((m) => m[0].length + 1))); out.push(f + (c.side === "old" ? "" : "suggestion") + "\n" + c.suggestion + "\n" + f, ""); } // same rule as lib/review.mjs commentMarkdown
   if (c.alternatives) out.push(`**Alternatives:** ${c.alternatives}`, "");
   if (c.confidence) out.push(`_Confidence: ${c.confidence}_`);
   return out.join("\n").trim();

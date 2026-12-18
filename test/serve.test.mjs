@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { build } from "../build.mjs";
 import { startServer } from "../serve.mjs";
-import { changeBetween, parseNameStatus, parseNumstat } from "../lib/prs.mjs";
-import { numberPatch, parseReview, buildReviewPrompt, commentMarkdown } from "../lib/review.mjs";
+import { changeBetween, parseNameStatus, parseNumstat, fitBody, BODY_MAX } from "../lib/prs.mjs";
+import { numberPatch, parseReview, buildReviewPrompt, commentMarkdown, unfence } from "../lib/review.mjs";
 import { runAsk } from "../lib/ask.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -210,6 +210,20 @@ test("review parsing keeps the in-depth fields, ranks by severity and fills sens
   assert.match(p, /"fix"/); assert.match(p, /"suggestion"/); assert.match(p, /callers/);
 });
 
+test("review safety: cut ranges drop their code, fences strip only in pairs, folded text fits GitHub", () => {
+  const long = parseReview(JSON.stringify({ comments: [{ path: "a", line: 10, endLine: 200, kind: "issue", suggestion: "x" }] })).comments[0];
+  assert.equal(long.endLine, 70);
+  assert.equal(long.suggestion, "", "a cut-short range no longer offers replacement code");
+  assert.equal(unfence("a\n```"), "a\n```", "a trailing fence that belongs to the code is kept");
+  assert.equal(unfence("```c++\nint x;\n```"), "int x;");
+  assert.equal(unfence("  ````md\n```js\nfoo\n```\n````\n"), "```js\nfoo\n```");
+  assert.match(commentMarkdown({ kind: "nit", title: "t", side: "new", suggestion: "```js\nfoo\n```" }), /````suggestion\n```js\nfoo\n```\n````/);
+  const fitted = fitBody("head", Array.from({ length: 40 }, (_, i) => `- item ${i} ` + "z".repeat(18_000)).join("\n"));
+  assert.ok(fitted.length <= BODY_MAX, String(fitted.length));
+  assert.match(fitted, /cut to fit GitHub's size limit/);
+  assert.equal(fitBody("h", "short"), "h\n\nshort");
+});
+
 test("replay is gated on the opt-in flag; stack launch is an honest 501", async () => {
   assert.equal((await req("POST", "/replay", { headers: O(), body: {} })).status, 403);
   assert.equal((await req("POST", "/stack/start", { headers: O(), body: {} })).status, 501);
@@ -258,12 +272,26 @@ test("post-review: needs a loaded PR + confirm, sends a COMMENT review via gh, n
   assert.ok(sent.args.join(" ").includes("pulls/1/reviews"));
   const body = JSON.parse(sent.input);
   assert.equal(body.event, "COMMENT");
-  assert.equal(body.comments[0].path, "lib/utils.ts");
-  assert.equal(body.comments[0].side, "RIGHT");
+  assert.ok(body.comments.every((c) => c.path === "lib/utils.ts" && c.side === "RIGHT"));
   assert.ok(!JSON.stringify(body).includes("APPROVE"));
-  assert.equal(body.comments[1].start_line, 2); assert.equal(body.comments[1].line, 3); assert.equal(body.comments[1].start_side, "RIGHT");
-  assert.match(body.comments[1].body, /```suggestion\nexport const pr = 2;\n```/);
+  const rng = body.comments.find((c) => c.start_line);
+  assert.equal(rng.start_line, 2); assert.equal(rng.line, 3); assert.equal(rng.start_side, "RIGHT");
+  assert.match(rng.body, /```suggestion\nexport const pr = 2;\n```/);
+  assert.ok(!("where" in rng) && !("plain" in rng), "internal fields are not sent");
   assert.match(body.body, /Tests to add[\s\S]*a test/);
+  // a range that leaves the diff falls back to one line without a suggestion; a line outside the diff goes in the review text alone
+  const tricky = { verdict: "bogus", summary: "s", comments: [
+    { path: "lib/utils.ts", side: "new", line: 4, endLine: 9, kind: "issue", severity: "weird", title: "Leaves hunk", problem: "p", suggestion: "x" },
+    { path: "lib/utils.ts", side: "new", line: 40, kind: "issue", title: "Outside", problem: "q", suggestion: "y" },
+  ] };
+  assert.equal((await req("POST", "/prs/post-review", { headers: O(), body: { key: "pr:.:1", confirm: true, review: tricky } })).status, 200);
+  const sent2 = JSON.parse(JSON.parse(fs.readFileSync(log, "utf8").trim().split("\n").pop()).input);
+  assert.equal(sent2.comments.length, 1);
+  assert.equal(sent2.comments[0].line, 4); assert.equal(sent2.comments[0].start_line, undefined);
+  assert.doesNotMatch(sent2.comments[0].body, /```suggestion/);
+  assert.match(sent2.comments[0].body, /\*\*issue \(high\): Leaves hunk/, "severity re-validated on the server");
+  assert.match(sent2.body, /`lib\/utils\.ts:40`[\s\S]*Outside/);
+  assert.match(sent2.body, /Suggested verdict: comment/);
   const bn = await req("POST", "/prs/post-review", { headers: O(), body: { key: "branch:.:x", confirm: true, review } });
   assert.equal(bn.status, 400);
   delete process.env.CODEMAP_GH_BIN;
