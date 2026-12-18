@@ -956,13 +956,26 @@ function buildSteps() {
       steps.push({ type: "file", target: f.id, title: f.n.name, text: `${f.n.summary ? f.n.summary + " " : ""}+${f.add} −${f.del}${f.commits.length > 1 ? ` across ${f.commits.length} changes` : ""}.` });
     }
   }
+  // Changed files with no box on the map (docs, Markdown…): still step through their diffs.
+  const outside = [...selCommits].flatMap((h) => (ENTRY.get(h)?.outside || []).map((o) => ({ ...o, hash: h })));
+  if (outside.length && !files.length) steps[0].text = `${selCommits.size} change${selCommits.size > 1 ? "s" : ""} touching ${outside.length} file${outside.length > 1 ? "s" : ""} that aren't drawn on this map (+${outside.reduce((s, o) => s + o.add, 0)} −${outside.reduce((s, o) => s + o.del, 0)}). Here are their diffs.`;
+  for (const o of outside.slice(0, 8)) steps.push({ type: "outside", path: o.path, hash: o.hash, title: o.path.split("/").pop(), text: `${o.path}: not drawn on the map. +${o.add} −${o.del}.` });
+  if (outside.length > 8) steps.push({ type: "other", title: "Other files", text: `${outside.length - 8} more changed files not drawn on the map.` });
   if (rest.length) steps.push({ type: "other", title: "Other changes", text: `${rest.length} more group${rest.length > 1 ? "s" : ""} with ${rest.reduce((s, g) => s + g.files.length, 0)} changed files: ${rest.slice(0, 6).map((g) => g.n.name).join(", ")}${rest.length > 6 ? ", …" : ""}.` });
   steps.push({ type: "review", title: "Review", text: HAS_SERVER ? "Ask Claude to review these changes. It reads the repo's own guidance, the callers and tests around each change, and replies with a verdict, findings ranked by severity (each with the problem, why it matters, how to fix it and replacement code where it fits), risks and tests to add. Nothing is posted anywhere." : "A Claude-written review needs the optional local server (serve.mjs), which isn't part of this build. Copy a box's context with right-click → Copy for Claude Code." });
   return steps;
 }
+const hasOutside = () => [...selCommits].some((h) => ENTRY.get(h)?.outside?.length);
+// The diff of a changed file that has no box on the map.
+async function openOutside(p, hash) {
+  cv = { n: { id: `out:${p}`, path: p, name: p.split("/").pop(), lang: null }, tabs: [hash], cur: hash, full: false };
+  $("#code").classList.remove("srcmode"); $("#code").classList.add("on"); $("#cf").textContent = p; $("#cb").innerHTML = `<div class="note">Loading diff…</div>`;
+  $("#cE").style.display = "none";
+  await paintCode();
+}
 async function startWalk() {
-  if (!hits.size && COMMITS.length) { const c0 = COMMITS.find((c) => c.files.length); if (c0) { selCommits = new Set([c0.hash]); await applySelection(); } } // nothing picked: walk the latest change
-  if (!hits.size) { toast("Pick commits on the timeline first"); return; }
+  if (!hits.size && !hasOutside() && COMMITS.length) { const c0 = COMMITS.find((c) => c.files.length); if (c0) { selCommits = new Set([c0.hash]); await applySelection(); } } // nothing picked: walk the latest change
+  if (!hits.size && !hasOutside()) { toast("Pick commits on the timeline first"); return; }
   W = { steps: buildSteps(), i: 0, play: false }; paintWalk(); gotoStep(0);
 }
 function paintWalk() {
@@ -991,13 +1004,14 @@ async function gotoStep(i) {
       if (!W || W.steps[W.i] !== s) return;
       await openCode(s.target);
     }
-  } else if (s.type === "overview" || s.type === "other") { sel = null; render(); fitAll(); }
+  } else if (s.type === "outside") { sel = null; render(); await openOutside(s.path, s.hash); }
+  else if (s.type === "overview" || s.type === "other") { sel = null; render(); fitAll(); }
   if (W?.play) schedule();
 }
 function schedule() {
   clearTimeout(playTimer);
   const s = W.steps[W.i];
-  if (s.type === "file" && cv) { // scroll through the file's changes, then move on
+  if ((s.type === "file" || s.type === "outside") && cv) { // scroll through the file's changes, then move on
     let k = 0; const total = $("#cb").querySelectorAll("tr.hunk").length;
     const tick = () => { if (!W?.play) return; if (k++ < total) { hunkJump(1); playTimer = setTimeout(tick, 2200); } else playTimer = setTimeout(() => gotoStep(W.i + 1), 1500); };
     playTimer = setTimeout(tick, 1200);
@@ -1238,7 +1252,7 @@ $("#prs").addEventListener("click", async (e) => {
       ENTRY.set(ent.hash, ent); PRDIFFS[ent.hash] = j.diffs;
       paintExtras(); selCommits = new Set([ent.hash]); await applySelection();
       st.textContent = `${ent.files.length} files on the map${ent.out ? `, ${ent.out} outside it` : ""}.`;
-      if (!hits.size) { st.textContent += " None are inside this map, so there is nothing to walk through."; return; }
+      if (!hits.size && !ent.outside?.length) { st.textContent += " None are inside this map, so there is nothing to walk through."; return; }
       closePanel("prs"); startWalk();
     } catch (err) { st.textContent = err.message; }
   } else if (e.target.closest(".pt")) {
@@ -1249,13 +1263,21 @@ $("#prs").addEventListener("click", async (e) => {
 });
 
 // Opened as …/#pr=123 (Relay's "Review in Codemap" does this): load that pull request and start its walkthrough.
+// Relay also sends &base=…&title=…, so a PR that isn't in the recent list still loads.
 async function openPrFromHash() {
-  const n = +((/^#pr=(\d+)$/.exec(location.hash) || [])[1] || 0);
+  const q = new URLSearchParams(location.hash.slice(1));
+  const n = +(/^\d+$/.test(q.get("pr") || "") ? q.get("pr") : 0);
   if (!n || !TOKEN) return;
   for (const o of Object.keys(panels)) closePanel(o);
   $("#prs").style.display = "block";
   await openPrs();
-  const i = prRows.findIndex((r) => r.type === "pr" && r.number === n);
+  let i = prRows.findIndex((r) => r.type === "pr" && r.number === n);
+  if (i < 0 && q.get("base")) {
+    const repo = prRows.find((r) => r.type === "pr" || r.type === "branch")?.repo || ".";
+    prRows.push({ type: "pr", repo, number: n, title: q.get("title") || `PR #${n}`, base: q.get("base"), author: "", url: "", updatedAt: "" });
+    i = prRows.length - 1;
+    $("#pL").insertAdjacentHTML("beforeend", `<div class="prrow" data-i="${i}"><b>#${n}</b> ${esc(q.get("title") || "")}<div class="st"></div><button class="pc">Load &amp; walk through</button></div>`);
+  }
   if (i < 0) return $("#pL").insertAdjacentHTML("afterbegin", `<div class="note" style="padding:6px 0">PR #${n} isn't open in this repo.</div>`);
   $(`#prs .prrow[data-i="${i}"] .pc`).click();
 }
