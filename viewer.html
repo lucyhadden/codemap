@@ -1117,6 +1117,19 @@ $("#prs").addEventListener("click", async (e) => {
   }
 });
 
+// Opened as …/#pr=123 (Relay's "Review in Codemap" does this): load that pull request and start its walkthrough.
+async function openPrFromHash() {
+  const n = +((/^#pr=(\d+)$/.exec(location.hash) || [])[1] || 0);
+  if (!n || !TOKEN) return;
+  for (const o of Object.keys(panels)) closePanel(o);
+  $("#prs").style.display = "block";
+  await openPrs();
+  const i = prRows.findIndex((r) => r.type === "pr" && r.number === n);
+  if (i < 0) return $("#pL").insertAdjacentHTML("afterbegin", `<div class="note" style="padding:6px 0">PR #${n} isn't open in this repo.</div>`);
+  $(`#prs .prrow[data-i="${i}"] .pc`).click();
+}
+window.addEventListener("hashchange", openPrFromHash);
+
 // ---- live view ------------------------------------------------------------------------
 const PATHIDX = new Map([...N.values()].filter((n) => n.path).map((n) => [n.path, n.id]));
 let liveCtl = null, liveList = [], follow = false;
@@ -1371,6 +1384,7 @@ $("#meta").textContent = `${D.counts.files} files · ${D.edges.length} arrows${D
 $("#bWalk").disabled = !COMMITS.length;
 buildTimeline();
 initServerUi();
+openPrFromHash();
 relayout().then(fitAll);
 addEventListener("resize", () => applyView());
 // test hook (used by the example check; harmless otherwise)
